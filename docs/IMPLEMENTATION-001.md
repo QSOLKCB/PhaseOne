@@ -40,7 +40,15 @@ Generated `build/` and `dist/` are gitignored. `dist/` contains a static browser
 
 **Error codes:** 0 success, -1 null pointer, -2 invalid input length, -3 malformed record, -4 output buffer too short, -5 ABI version mismatch.
 
-**Simulation:** Start position is x=0, z=4500 mm, facing negative Z. Step size is 100 mm per pure directional tick or 71 mm per diagonal component. Boundaries are ±6250 mm; the block occupies x 1000..2500, z -2000..1000 mm, with 250 mm player clearance. Yaw wraps at ±180 degrees; pitch clamps to ±80 degrees. Integer sine/cosine values come from an explicitly generated lookup table interpolated in tenths of a degree. The target sits at x=0, z=-4000 and can be hit once when within range, horizontal heading tolerance and pitch tolerance. This is a simplified demonstrator, **not** a complete occlusion-aware shooting model.
+**Simulation:** Start position is x=0, z=4500 mm, facing negative Z. Step size is 100 mm per pure directional tick or 71 mm per diagonal component. Room boundaries are ±6250 mm. Collision uses 250 mm player clearance on each side of these solid footprints:
+
+| Obstacle | X range (mm) | Z range (mm) |
+| --- | ---: | ---: |
+| Central block | 1000..2500 | -2000..1000 |
+| Left pillar | -5400..-4900 | -2000..-1500 |
+| Right pillar | 4900..5400 | 2600..3100 |
+
+Yaw wraps at ±180 degrees; pitch clamps to ±80 degrees. Integer sine/cosine values come from an explicitly generated lookup table interpolated in tenths of a degree. The target sits at x=0, z=-4000 and can be hit once when within range, horizontal heading tolerance and pitch tolerance. This is a simplified demonstrator, **not** a complete occlusion-aware shooting model.
 
 ## Evidence and current limitations
 

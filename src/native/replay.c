@@ -7,6 +7,17 @@ static uint32_t u32(const uint8_t *p) {
   return (uint32_t)p[0]|((uint32_t)p[1]<<8)|
          ((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
 }
+static int path_ends_at(uint8_t first,int first_ticks,uint8_t second,int second_ticks,
+                        int32_t x,int32_t z) {
+  uint8_t in[P1_INPUT_SIZE]={0},snapshot[P1_STATE_SIZE];
+  if(phaseone_reset(0)!=P1_OK)return 0;
+  in[0]=first;
+  for(int i=0;i<first_ticks;i++)if(phaseone_step(in,sizeof in)!=P1_OK)return 0;
+  in[0]=second;
+  for(int i=0;i<second_ticks;i++)if(phaseone_step(in,sizeof in)!=P1_OK)return 0;
+  return phaseone_serialize_state(snapshot,sizeof snapshot)==P1_OK &&
+         u32(snapshot+8)==(uint32_t)x && u32(snapshot+12)==(uint32_t)z;
+}
 static int selftest(void) {
   uint8_t state[32],in[8]={0};
   if(phaseone_abi_version()!=1||phaseone_require_abi(2)!=P1_ERR_VERSION||
@@ -42,7 +53,11 @@ static int selftest(void) {
   in[0]=0;in[3]=44;in[4]=1;
   for(int i=0;i<4;i++)if(phaseone_step(in,8)!=0)return 17;
   if(phaseone_serialize_state(state,32)!=0||u32(state+20)!=800u)return 18;
-  fprintf(stderr,"native selftest: PASS (ABI/invalid input/reset/miss/hit/repeat/obstacle/wall/pitch)\n");
+  if(!path_ends_at(P1_LEFT,52,P1_FORWARD,62,-5200,-1200))return 19;
+  if(!path_ends_at(P1_LEFT,46,P1_FORWARD,75,-4600,-3000))return 20;
+  if(!path_ends_at(P1_FORWARD,17,P1_RIGHT,52,4600,2800))return 21;
+  if(!path_ends_at(P1_FORWARD,11,P1_RIGHT,62,6200,3400))return 22;
+  fprintf(stderr,"native selftest: PASS (ABI/invalid input/reset/miss/hit/repeat/obstacle/wall/pitch/pillars)\n");
   return 0;
 }
 int main(int argc,char **argv) {

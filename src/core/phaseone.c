@@ -56,8 +56,17 @@ static int32_t read_i16(const uint8_t *p) {
   uint32_t raw=(uint32_t)p[0]|((uint32_t)p[1]<<8);
   return raw>=32768u?(int32_t)raw-65536:(int32_t)raw;
 }
+static int overlaps_obstacle(int32_t x,int32_t z,int32_t min_x,int32_t max_x,
+                             int32_t min_z,int32_t max_z) {
+  const int32_t clearance_mm=250;
+  return x>min_x-clearance_mm && x<max_x+clearance_mm &&
+         z>min_z-clearance_mm && z<max_z+clearance_mm;
+}
 static int collides(int32_t x,int32_t z) {
-  return x>750 && x<2750 && z>-2250 && z<1250;
+  /* XZ footprints of the rendered block, left pillar and right pillar (mm). */
+  return overlaps_obstacle(x,z,1000,2500,-2000,1000) ||
+         overlaps_obstacle(x,z,-5400,-4900,-2000,-1500) ||
+         overlaps_obstacle(x,z,4900,5400,2600,3100);
 }
 uint32_t phaseone_abi_version(void) {return P1_ABI_VERSION;}
 int32_t phaseone_require_abi(uint32_t version) {
