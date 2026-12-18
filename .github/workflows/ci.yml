@@ -38,6 +38,8 @@ jobs:
       - name: Browser input reset regression
         if: success()
         run: node --test tests/input-reset.test.mjs
+      - name: Breakwater WebGL 2 and WASM smoke
+        run: python3 scripts/browser.py
       - name: Archive source-pinned evidence (success or failure)
         if: always()
         uses: actions/upload-artifact@v4
@@ -45,9 +47,27 @@ jobs:
           name: phaseone-native-wasm-evidence
           path: |
             build/evidence.json
+            build/bw-*.states
+            build/browser.json
+            build/*.png
+            dist/breakwater.bin
             build/build.log
             build/native.states
             build/wasm.states
             build/invalid-*.bin
             dist/phaseone-001.bin
           if-no-files-found: warn
+      - name: Archive playable static site
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phaseone-breakwater
+          path: dist/
+          if-no-files-found: error
+      - name: Archive standalone station
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phaseone-offline
+          path: build/PhaseOne-The-Breakwater.html
+          if-no-files-found: error

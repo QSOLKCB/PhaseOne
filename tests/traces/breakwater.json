@@ -1,0 +1,21 @@
+{
+  "schema":"BWT1",
+  "records":[
+    {"flags":["fire"]},
+    {"flags":["forward"],"repeat":75},
+    {"flags":["left"],"repeat":40},
+    {"flags":[],"yaw":-300,"repeat":3},
+    {"flags":["fire"]},
+    {"flags":[],"repeat":119},
+    {"flags":["fire"]},
+    {"flags":["back"],"repeat":80},
+    {"flags":[],"yaw":300,"repeat":6},
+    {"flags":[],"repeat":63},
+    {"flags":["fire"]},
+    {"flags":[],"yaw":-300,"repeat":3},
+    {"flags":["left"],"repeat":40},
+    {"flags":["fire"]},
+    {"flags":["back"],"repeat":85},
+    {"flags":["use"]}
+  ]
+}

@@ -1,0 +1,145 @@
+"""Smoke-test the built game on a runner with matching Chrome and ChromeDriver."""
+import base64
+from functools import partial
+import hashlib
+import http.server
+import json
+from pathlib import Path
+import subprocess
+import threading
+import time
+import urllib.request
+import urllib.error
+
+BUILD=Path("build")
+DRIVER="http://127.0.0.1:9515"
+session=""
+
+
+def request(path, payload=None, method=None):
+    body=None if payload is None else json.dumps(payload).encode()
+    req=urllib.request.Request(DRIVER+session+path, data=body, method=method,
+                               headers={"Content-Type":"application/json"})
+    try:
+        with urllib.request.urlopen(req,timeout=60) as response:
+            return json.load(response)["value"]
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(e.read().decode()) from e
+
+
+def js(script):
+    return request("/execute/sync",{"script":script,"args":[]})
+
+
+def wait_for(condition):
+    deadline=time.monotonic()+45
+    while time.monotonic()<deadline:
+        if js("return "+condition):
+            return
+        time.sleep(.2)
+    raise RuntimeError("Timed out waiting for "+condition+" "+js("return document.body.innerText"))
+
+
+def capture(name):
+    data=base64.b64decode(request("/screenshot"))
+    (BUILD/(name+".png")).write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
+
+
+def test(url):
+    receipt={"browser":js("return navigator.userAgent")}
+    request("/url",{"url":url+"?station&selftest"})
+    wait_for("document.querySelector('#test-report')?.textContent")
+    report=json.loads(js("return document.querySelector('#test-report').textContent"))
+    print("Browser replay",report,flush=True)
+    assert report["status"]=="PASS" and report["frames"]==4
+    assert report["sha256"]==hashlib.sha256((BUILD/"bw-native.states").read_bytes()).hexdigest()
+    receipt["replay"]=report
+    request("/url",{"url":url})
+    wait_for("document.querySelector('#start')?.disabled === false")
+    receipt["menu"]=capture("menu")
+    # A trusted WebDriver click exercises the normal entry gesture.
+    start=request("/element",{"using":"css selector","value":"#start"})
+    request("/element/"+next(iter(start.values()))+"/click",{})
+    wait_for("document.querySelector('#hud').hidden===false")
+    wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
+    locked=js("return document.pointerLockElement===document.querySelector('#view')")
+    receipt["pointer_lock"]="granted" if locked else "fallback"
+    if locked:
+        receipt["locked_frame"]=capture("locked")
+        request("/actions",{"actions":[{"type":"pointer","id":"mouse",
+                "parameters":{"pointerType":"mouse"},"actions":[
+                {"type":"pointerDown","button":2},
+                {"type":"pause","duration":180},
+                {"type":"pointerDown","button":0},
+                {"type":"pointerUp","button":0},
+                {"type":"pointerUp","button":2}]}]})
+        wait_for("document.querySelector('#objective').textContent==='Link both side relays'")
+        receipt["focused_pulse"]="PASS"
+        js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}))")
+        wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
+        js("document.exitPointerLock()")
+    else:
+        js("document.querySelector('#pause').click()")
+    wait_for("document.querySelector('#menu').hidden===false")
+    # Exercise the unlocked input route in a regular browser session.
+    js("document.querySelector('#view').requestPointerLock=undefined; document.querySelector('#start').click()")
+    wait_for("document.querySelector('#hud').hidden===false")
+    wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
+    wait_for("document.querySelector('#time').textContent!=='0.00 s'")
+    receipt["deck"]=capture("deck")
+    js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))")
+    wait_for("document.querySelector('#objective').textContent==='Link both side relays'")
+    # Walk to the north rail and verify the player marker actually moved.
+    js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))")
+    wait_for("document.querySelector('#scope').dataset.z==='-6250'")
+    js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}))")
+    wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
+    js("document.querySelector('#pause').click()")
+    assert js("return !document.querySelector('#menu').hidden")
+    assert js("return document.querySelector('#scope').dataset.z")== '4500'
+    receipt["fallback"]="enter without firing, pulse, move to north limit, reset and pause"
+    receipt["network"]=js("return performance.getEntriesByType('resource').map(x=>x.name)")
+    assert all(r.startswith(url) for r in receipt["network"])
+    standalone=BUILD/"PhaseOne-The-Breakwater.html"
+    request("/url",{"url":standalone.resolve().as_uri()+"?station&selftest"})
+    wait_for("document.querySelector('#test-report')?.textContent")
+    offline=json.loads(js("return document.querySelector('#test-report').textContent"))
+    assert offline==report,offline
+    receipt["standalone_sha256"]=hashlib.sha256(standalone.read_bytes()).hexdigest()
+    print(json.dumps(receipt,indent=2))
+    (BUILD/"browser.json").write_text(json.dumps(receipt,indent=2)+"\n")
+
+
+if __name__=="__main__":
+    server=http.server.ThreadingHTTPServer(("127.0.0.1",0),
+        partial(http.server.SimpleHTTPRequestHandler,directory="dist"))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    driver=subprocess.Popen(["chromedriver","--port=9515"])
+    try:
+        for attempt in range(60):
+            if driver.poll() is not None:
+                raise RuntimeError("ChromeDriver exited")
+            try:
+                request("/status")
+                break
+            except urllib.error.URLError:
+                time.sleep(.15)
+        value=request("/session",{"capabilities":{"alwaysMatch":{
+            "browserName":"chrome","goog:chromeOptions":{"args":[
+                "--headless=new","--enable-unsafe-swiftshader","--use-angle=swiftshader",
+                "--window-size=1280,800","--disable-dev-shm-usage"
+            ]},"goog:loggingPrefs":{"browser":"ALL"}}}})
+        session="/session/"+value["sessionId"]
+        test("http://127.0.0.1:%d/"%server.server_port)
+    finally:
+        try:
+            if session:
+                for msg in request("/se/log",{"type":"browser"}):
+                    if msg['level']=='SEVERE':
+                        print(msg["message"][:2000])
+                request("",method="DELETE")
+        finally:
+            driver.terminate()
+            driver.wait(timeout=10)
+            server.shutdown()

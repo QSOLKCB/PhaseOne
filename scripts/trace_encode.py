@@ -10,8 +10,11 @@ FLAG = {"forward": 1, "back": 2, "left": 4, "right": 8, "fire": 16}
 
 def encode(source: pathlib.Path) -> bytes:
     trace = json.loads(source.read_text(encoding="utf-8"))
-    if set(trace) != {"schema", "records"} or trace["schema"] != "P1T1":
+    if set(trace) != {"schema", "records"} or trace["schema"] not in ("P1T1", "BWT1"):
         raise ValueError("invalid trace schema")
+    flags = dict(FLAG)
+    if trace["schema"] == "BWT1":
+        flags.update(use=32, focus=64)
     records = []
     for entry in trace["records"]:
         if not set(entry).issubset({"flags", "yaw", "pitch", "repeat"}) or "flags" not in entry:
@@ -20,7 +23,7 @@ def encode(source: pathlib.Path) -> bytes:
             raise ValueError("invalid flags")
         bits = 0
         for flag in entry["flags"]:
-            bits |= FLAG[flag]
+            bits |= flags[flag]
         yaw = entry.get("yaw", 0)
         pitch = entry.get("pitch", 0)
         repeat = entry.get("repeat", 1)
@@ -29,7 +32,7 @@ def encode(source: pathlib.Path) -> bytes:
         records.extend([struct.pack("<Bhhxxx", bits, yaw, pitch)] * repeat)
         if len(records) > 100000:
             raise ValueError("trace too large")
-    return b"P1T1" + struct.pack("<I", len(records)) + b"".join(records)
+    return trace["schema"].encode("ascii") + struct.pack("<I", len(records)) + b"".join(records)
 
 
 def main():

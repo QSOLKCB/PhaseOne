@@ -29,3 +29,17 @@ Repository source code is currently licensed under **Apache-2.0**. This does not
 Before publication, check: original narrative/world/names; provenance for every shipped file; third-party notices; trademarks and project branding; secrets and telemetry; and consistency between licence text and claims. Do not imply that being playable in a browser grants the right to redistribute someone else's game.
 
 This is a practical project policy, not a legal opinion.
+
+## PHASEONE-002 intake · 18 December 2026
+
+- **Tide Engine**, revision 1. QSOL-IMC / Codex, originally generated for the PhaseOne Tide Engine study and adapted for The Breakwater. `scripts/art/tide.py` creates geometry and materials in an empty Blender session. The committed `assets/tide.glb` contains 42,936 triangles and no external resources. SHA-256 `e4087ed46c1b18aff3d617cb8e2faf0636506c9e684d50a184ffb947bfc89602`. Original work distributed under the project Apache-2.0 licence.
+- QSOL-IMC / Codex generated the deck, structures, induction tool, weather shaders, lights, effects, interface and sound synthesis for this mission. They ship as source under Apache-2.0. No downloaded art, textures, music or voice samples.
+- **Three.js r169** by the three.js authors. Copied unchanged from [mrdoob/three.js at r169](https://github.com/mrdoob/three.js/tree/r169) into `src/web/vendor/`. The MIT terms allow use, modification and redistribution with the notice retained in `vendor/LICENSE`. The offline packer rewrites module specifiers and includes the notice inside the HTML. Blender is an authoring tool and is not redistributed.
+
+| Upstream file | Git blob SHA |
+| --- | --- |
+| build/three.module.min.js | 424ef1c8e5dd8ce1ca89c8004954b17485aef269 |
+| examples/jsm/loaders/GLTFLoader.js | e39cbcb9233e3158e3cc44a17b74933f481cbd7e |
+| examples/jsm/utils/BufferGeometryUtils.js | cc3e4ef8ea6f15c52e7cf132b7292632f6dcad10 |
+| examples/jsm/objects/Reflector.js | a175403048733a85775aee0b385ce0a712ea5219 |
+| LICENSE | d33709fbf00f10b928bae20baf72a5c6da92d03a |

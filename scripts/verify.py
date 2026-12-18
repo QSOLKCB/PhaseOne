@@ -144,6 +144,10 @@ def run_checks():
                 raise ValueError(f"Independent golden failure at tick {tick}: {field}: {actual[field]} != {value}")
     if state_at(native_bytes,0) != {"tick":0,"x_mm":0,"z_mm":4500,"yaw_deci":0,"pitch_deci":0,"target_alive":1,"score":0}:
         raise ValueError("Unexpected initial state")
+    CURRENT_CHECK = "breakwater"
+    cmd([BUILD/"bw-histories"])
+    cmd([BUILD/"breakwater",DIST/"breakwater.bin",BUILD/"bw-native.states"])
+    cmd([node,ROOT/"scripts/bw-replay.mjs"])
     git_rev = cmd(["git", "rev-parse", "HEAD"], check=False)
     git_status = cmd(["git", "status", "--porcelain"], check=False)
     receipts = {
@@ -162,9 +166,12 @@ def run_checks():
         "python_version": platform.python_version(),
         "trace_sha256":sha(trace_path),"native_states_sha256":sha(BUILD/"native.states"),
         "wasm_states_sha256":sha(BUILD/"wasm.states"),"wasm_module_sha256":sha(wasm_module),
+        "breakwater":{"snapshots":521,"ticks":520,"trace":sha(DIST/"breakwater.bin"),
+              "native":sha(BUILD/"bw-native.states"),"wasm":sha(BUILD/"bw-wasm.states"),
+              "reactor_glb":sha(DIST/"tide.glb")},
         "ticks":count-1,"snapshots":count,
         "commands":["./scripts/build.sh","python3 scripts/verify.py"],
-        "checks": {"native_selftest":"PASS","wasm_abi":"PASS","native_wasm_replay":"PASS",
+        "checks": {"breakwater":"PASS","native_selftest":"PASS","wasm_abi":"PASS","native_wasm_replay":"PASS",
                    "malformed_traces":"PASS","mismatch_detection":"PASS","headless_browser_visual":"NOT RUN"}
     }
     receipts["checks"].update({"toolchain_pin":"PASS","native_replay":"PASS","golden_states":"PASS"})
