@@ -47,5 +47,18 @@ This is a practical project policy, not a legal opinion.
 ## PHASEONE-003 intake · 18 December 2026
 
 - QSOL-IMC / Codex created the induction driver, armoured tender and pouring runner for this mission. The Blender Python source in `scripts/art/foundry.py` builds the meshes from primitives in an empty scene. The Warden reuses the tender with additional armour in the renderer. Original source and generated geometry are distributed under Apache-2.0.
-- `assets/foundry.glb` contains 17,088 triangles and no external assets. Two Blender 4.3.2 background exports produced SHA-256 `e13f9a83e4bb02b34674661577fff63c5dae3ef76712c1ecf26c32475c5950f0`. Blender itself is not bundled.
+- The original PHASEONE-003 `assets/foundry.glb` contained 17,088 triangles and no external assets. Two Blender 4.3.2 background exports produced SHA-256 `e13f9a83e4bb02b34674661577fff63c5dae3ef76712c1ecf26c32475c5950f0`. Blender itself is not bundled.
 - Original procedural steel panels, industrial structures, type treatments using local system fonts, molten flow, lighting, particles and Web Audio synthesis ship under Apache-2.0. The bundled Three.js r169 sources and MIT notice listed above remain unchanged.
+
+## PHASEONE-003A · The Armoury · 18 December 2026
+
+QSOL-IMC supplied the revised F–03 Driver (concept A7) through an isolated
+Antigravity art session based on commit `658228debb04830c5028c0d7473802d77b2e61f5`.
+The supplied report declares original geometry derived from the project's
+equipment kit, no external assets, and distribution under Apache-2.0.
+The reviewed geometry is in `build_driver()` in `scripts/art/foundry.py`.
+
+- Return ZIP SHA-256 `f87b1422e9e0acd92b0ee6cce51ecde3dbfcefa4cafe626cbe93814bea5c859d`
+- Supplied Driver fragment SHA-256 `4f7cc5cc17020e43d2e5f6de5fd8359e195979b1ee77bf66f7af67078ff71d80`
+- The original 3 mm bevel setting collapsed four triangles at the instrument lip. Integration uses 1.45 mm for the Driver only. Two Blender 4.3.2 exports produced identical GLBs with SHA-256 `f7ccd318122d1e9620313bdc4efc8b56dfca40c10ce56e3ec35571574ec8f10e`.
+- Driver 4,968, Tender 5,836, Runner 6,600. The total is 17,404 triangles. The Tender and Runner retained their vertex attributes, indices and materials.

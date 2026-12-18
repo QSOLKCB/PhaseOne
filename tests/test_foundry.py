@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
 import json
+import math
 import struct
 import subprocess
 import sys
@@ -119,3 +120,45 @@ class Foundry(unittest.TestCase):
         self.assertFalse(doc.get('images') or any('uri' in b for b in doc['buffers']))
         self.assertLess(sum(doc['accessors'][p['indices']]['count']//3
                             for m in doc['meshes'] for p in m['primitives']),18000)
+
+    def test_driver_geometry(self):
+        # Inspect the exported, bevelled mesh. The source prisms alone
+        # cannot reveal collapsed edges on the thin instrument housing.
+        data=(ROOT/'assets/foundry.glb').read_bytes()
+        size=struct.unpack_from('<I',data,12)[0]
+        doc=json.loads(data[20:20+size])
+        binary=memoryview(data)[28+size:]
+
+        def rows(index):
+            a=doc['accessors'][index]
+            view=doc['bufferViews'][a['bufferView']]
+            fmt={(5126,'VEC3'):'<fff',(5121,'SCALAR'):'<B',
+                 (5123,'SCALAR'):'<H',(5125,'SCALAR'):'<I'}[a['componentType'],a['type']]
+            start=view.get('byteOffset',0)+a.get('byteOffset',0)
+            step=view.get('byteStride',struct.calcsize(fmt))
+            return [struct.unpack_from(fmt,binary,start+i*step) for i in range(a['count'])]
+
+        node=next(n for n in doc['nodes'] if n['name']=='Driver')
+        mesh=doc['meshes'][node['mesh']]
+        points=[]
+        count=0
+        for part in mesh['primitives']:
+            self.assertEqual(part.get('mode',4),4)
+            vertices=rows(part['attributes']['POSITION'])
+            self.assertTrue(all(math.isfinite(v) for p in vertices for v in p))
+            points.extend(vertices)
+            indices=[i for i, in rows(part['indices'])]
+            self.assertEqual(len(indices)%3,0)
+            count+=len(indices)//3
+            for i in range(0,len(indices),3):
+                a,b,c=(vertices[j] for j in indices[i:i+3])
+                u=[x-y for x,y in zip(b,a)]
+                v=[x-y for x,y in zip(c,a)]
+                cross=[u[j]*v[j-1]-u[j-1]*v[j] for j in range(3)]
+                self.assertGreater(math.hypot(*cross),1e-13,'Collapsed Driver triangle')
+        self.assertLessEqual(count,5000)
+        x,y,z=zip(*points)
+        self.assertLessEqual(max(map(abs,x)),.14731)
+        self.assertAlmostEqual(max(y),.1665,places=5)  # sight clearance
+        self.assertAlmostEqual(min(z),-.888,places=5)  # muzzle
+        self.assertLessEqual(max(z),-.03499)           # camera clearance

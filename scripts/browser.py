@@ -142,6 +142,13 @@ def foundry(url):
     assert js("return document.getElementById('hud').dataset.shots")== "0"
     receipt["locked"]=js("return document.pointerLockElement===document.getElementById('view')")
     receipt["hall"]=capture("hall")
+    # Hold focus through a rendered frame. The hands camera and sightline
+    # are separate from the simulation replay and need their own capture.
+    previous=js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'}));"
+                "return parseFloat(document.getElementById('time').textContent)")
+    wait_for("parseFloat(document.getElementById('time').textContent)>"+str(previous))
+    receipt["focus"]=capture("driver-focus")
+    js("document.dispatchEvent(new KeyboardEvent('keyup',{code:'ShiftLeft'}))")
     js("for(const code of ['KeyR','Space'])document.dispatchEvent(new KeyboardEvent('keydown',{code}))")
     wait_for("document.getElementById('objective').textContent==='Prime both pumps'")
     js("document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}))")
