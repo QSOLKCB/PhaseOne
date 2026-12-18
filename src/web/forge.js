@@ -99,14 +99,16 @@ async function boot(){
  const {instance}=await WebAssembly.instantiate(await r.arrayBuffer());
  sim=foundry(instance.exports);sim.reset();
  const world=await createWorks($('view'),sim.layout);
- if(new URLSearchParams(location.search).has('selftest')){
+ const params=new URLSearchParams(location.search);
+ if(params.has('selftest')){
    const bytes=await (await fetch('./foundry.bin')).arrayBuffer();
    const frames=[0,330,965,1306,1382,1695];
-   const pick=new URLSearchParams(location.search).get('frame');
+   const pick=params.get('frame');
+   const scale=params.has('eco')?.65:1;
    $('menu').hidden=true;$('hud').hidden=false;
    const out=sim.replay(bytes,(i,host)=>{
      if(pick===null?!frames.includes(i):Number(pick)!==i)return;
-     const s=host.read();world.draw(s,{time:i/60});world.pixels();hud(s);
+     const s=host.read();world.draw(s,{time:i/60,scale});world.pixels();hud(s);
    });
    if(sim.read().finished!==1695)throw Error('Casting failed');
    const hash=await crypto.subtle.digest('SHA-256',out);

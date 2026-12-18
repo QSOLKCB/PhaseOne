@@ -76,3 +76,16 @@ same mesh with the existing in-game armour and colour changes.
 - Supplied Tender fragment SHA-256 `2cd4c3d215efa84acdb898a7fa35bd57710158eca240c3f18252aa7dc7210dd4`
 - Two Blender 4.3.2 exports matched the handoff kit export with SHA-256 `fa1712194d940a8f3c7ebc403c521cc112434afe61f61b4008babc1e905834b0`.
 - Tender has 5,964 triangles and zero collapsed faces, down from 16 collapsed faces on the prior mesh. Driver and Runner retain their vertex attributes, indices and materials. Total triangle count is 17,532.
+
+## PHASEONE-003C · The Runner · 18 December 2026
+
+QSOL-IMC supplied the Gantry design in a source-only Antigravity handoff
+based on `239d891063db61e7b71f89b9fe0e144a1eebed6b`. The report declares
+original geometry for PhaseOne under Apache-2.0 with no third-party assets.
+The reviewed fragment is integrated in `build_runner()` in
+`scripts/art/foundry.py`. The renderer supplies the cables and molten stream.
+
+- Return ZIP SHA-256 `d5fa5f2e1a5bf4d3dc64054afc827d980095a4fa4951c88043d2095bbe49d127`
+- Supplied Runner fragment SHA-256 `817487de30ac9c1530b3370dfd08edbb0dc44110bc3d3a6b87f0593194c261e5`
+- Two Blender 4.3.2 exports matched the kit export with SHA-256 `628da8cd791892a36080d37bb3d41c578c7d761b12d370420872f5ac4eb1d429`.
+- The Runner uses 6,064 triangles with no collapsed faces. The Driver and Tender retain their vertex attributes, indices and materials. The three meshes total 16,996 triangles.

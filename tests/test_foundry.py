@@ -185,3 +185,28 @@ class Foundry(unittest.TestCase):
             self.assertGreater(max(axis),.13)
         self.assertAlmostEqual(max(ez),.661,places=5)
         self.assertEqual(max(ez),max(z))
+
+    def test_runner_geometry(self):
+        runner=self.checked_mesh('Runner',6800)
+        x,y,z=zip(*(p for group in runner.values() for p in group))
+        self.assertLessEqual(max(map(abs,x)),1.845)
+        self.assertLessEqual(max(map(abs,z)),1.537)
+        self.assertAlmostEqual(min(y),-1.335,places=5)
+        self.assertTrue(2.20<=max(y)<=2.27001)
+
+        # Both cable pairs terminate on the crossbar, above the vessel.
+        for anchor in (-.79,-.43,.43,.79):
+            self.assertTrue(any(abs(u-anchor)<.09 and v>2.2 and abs(w)<.16
+                                for u,v,w in runner['Steel']),anchor)
+
+        # The lower Eye is the outlet. Exclude the hot pool at the top.
+        lip=[(u,v,w) for u,v,w in runner['Eye'] if v<0]
+        self.assertAlmostEqual(min(v for _,v,_ in lip),min(y),places=5)
+        for axis in (0,2):
+            coords=[p[axis] for p in lip]
+            self.assertAlmostEqual(min(coords)+max(coords),0,places=5)
+        # works.js starts the pulsing stream at local Y = -1.15.
+        collar=[(u,v,w) for u,v,w in runner['Flux'] if v<-1]
+        self.assertLess(min(v for _,v,_ in collar),-1.15)
+        self.assertGreaterEqual(max(v for _,v,_ in collar),-1.15001)
+        self.assertGreater(min(math.hypot(u,w) for u,_,w in collar),.22*1.13)

@@ -312,29 +312,119 @@ def build_tender():
     finish('Tender', .015)
 
 
+def build_runner():
+    # Suspended casting ladle, local +Y up. The stream is drawn in Three.js.
+    def rad_rib(mat, a_deg, w, pts):
+        a = a_deg*tau/360
+        ca, sa = cos(a), sin(a)
+        tx, tz = -sa*w/2, ca*w/2
+        prism([(r*ca - tx, y, r*sa - tz) for r, y in pts],
+              [(r*ca + tx, y, r*sa + tz) for r, y in pts], mat)
+
+    def arc_seg(mat, a0, a1, r0, r1, y0, y1, taper=1.0):
+        a0, a1 = a0*tau/360, a1*tau/360
+        ra = [(cos(a0)*r0, y0, sin(a0)*r0), (cos(a1)*r0, y0, sin(a1)*r0),
+              (cos(a1)*r1, y0, sin(a1)*r1), (cos(a0)*r1, y0, sin(a0)*r1)]
+        rb = [(cos(a0)*r0*taper, y1, sin(a0)*r0*taper), (cos(a1)*r0*taper, y1, sin(a1)*r0*taper),
+              (cos(a1)*r1*taper, y1, sin(a1)*r1*taper), (cos(a0)*r1*taper, y1, sin(a0)*r1*taper)]
+        prism(ra, rb, mat)
+
+    # 1. Faceted 10-sided refractory crucible suspended inside the gantry frame
+    wheel(iron, 0, -.38, 0, .86, 1.02, 'y', 10, 1.28)
+    wheel(black, 0, .09, 0, 1.07, .12, 'y', 10)
+    wheel(white, 0, .52, 0, 1.13, .82, 'y', 10, 1.11)
+    wheel(black, 0, 1.04, 0, 1.32, .24, 'y', 10)
+    wheel(orange, 0, 1.19, 0, 1.28, .10, 'y', 10)
+    wheel(eye, 0, 1.24, 0, 1.12, .06, 'y', 10)
+
+    # 2. Exposed copper thermal cooling manifolds wrapping the refractory vessel
+    for y, r in ((-.46, 1.08), (.09, 1.20), (.56, 1.29)):
+        wheel(brass, 0, y, 0, r, .085, 'y', 14)
+
+    # 3. Exposed external gantry cage: lower cradle ring, upper tension ring, load straps & tie-struts
+    wheel(black, 0, -.82, 0, 1.27, .22, 'y', 10)
+    wheel(flux, 0, -.67, 0, 1.13, .08, 'y', 10)
+    wheel(black, 0, .83, 0, 1.43, .22, 'y', 10)
+    wheel(orange, 0, .83, 0, 1.47, .11, 'y', 10)
+
+    # 4 massive angled A-frame load straps with top/bottom steel anchor clevises
+    for a in (42, 138, 222, 318):
+        rad_rib(black, a, .24, [(1.14,-.89),(1.34,-.85),(1.48,.04),(1.28,.04)])
+        rad_rib(black, a, .24, [(1.28,.00),(1.48,.00),(1.46,.89),(1.28,.89)])
+        rad_rib(orange, a, .14, [(1.24,-.72),(1.40,-.66),(1.52,.04),(1.36,.04)])
+        rad_rib(orange, a, .14, [(1.36,.00),(1.52,.00),(1.50,.76),(1.38,.76)])
+        rad_rib(steel, a, .28, [(1.30,.72),(1.50,.72),(1.50,.94),(1.30,.94)])
+        rad_rib(steel, a, .28, [(1.18,-.94),(1.38,-.94),(1.38,-.72),(1.18,-.72)])
+
+    # Front & back vertical iron tie-struts with steel clamp collars
+    for a in (90, 270):
+        rad_rib(iron, a, .20, [(1.18,-.82),(1.35,-.82),(1.44,.76),(1.27,.76)])
+        rad_rib(black, a, .26, [(1.25,.66),(1.47,.66),(1.47,.88),(1.25,.88)])
+        rad_rib(black, a, .26, [(1.15,-.92),(1.38,-.92),(1.38,-.70),(1.15,-.70)])
+
+    # 4. Underside assembly: radial support ribs, bolted slide-gate cassette & offset hydraulic actuator
+    wheel(iron, 0, -.97, 0, .96, .18, 'y', 10)
+    # 4 heavy radial undercarriage gusset ribs carrying crucible floor load to the gantry cradle
+    for a in (45, 135, 225, 315):
+        rad_rib(iron, a, .18, [(.62,-1.04),(1.16,-.92),(1.24,-.74),(.78,-.84)])
+
+    # Heavy rectangular slide-gate cassette frame spanning under belly
+    box(black, -.06, -1.09, 0, 1.56, .18, .80)
+    box(iron, -.06, -1.16, 0, 1.38, .12, .66)
+    # Twin longitudinal brass cooling manifolds flanking the slide-gate guide rails
+    for sz in (-1, 1):
+        box(brass, -.06, -1.12, .42*sz, 1.24, .09, .09)
+    # Replaceable white bone-ceramic refractory slide-plate carrier & pull lug
+    box(white, -.26, -1.21, 0, .92, .11, .46)
+    box(steel, -.74, -1.21, 0, .14, .11, .28)
+    # 4 chunky steel cassette clamping bolts at corners of slide-gate frame
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            wheel(steel, -.06 + .58*sx, -1.20, .27*sz, .065, .12, 'y', 6)
+
+    # Offset hydraulic slide-gate actuator (+X/+Z underside) & asymmetric vertical hydraulic feed manifold
+    box(iron, .96, -1.07, .34, .16, .22, .22)
+    wheel(orange, .70, -1.09, .34, .12, .48, 'x', 10)
+    wheel(iron, .92, -1.09, .34, .135, .08, 'x', 10)
+    wheel(iron, .48, -1.09, .34, .135, .08, 'x', 10)
+    wheel(steel, .30, -1.09, .34, .07, .32, 'x', 8)
+    # Asymmetric vertical copper hydraulic pressure riser from upper junction box to underside actuator
+    wheel(brass, .96, -.16, .34, .07, 1.82, 'y', 8)
+    box(iron, .96, .74, .34, .22, .20, .24)
+    box(steel, .96, .08, .34, .18, .10, .18)
+    box(steel, .96, -.64, .34, .18, .10, .18)
+
+    # Armoured ceramic discharge throat & luminous molten lip (meets stream at y=-1.15, r=0.22+-13%)
+    wheel(brass, 0, -1.18, 0, .45, .14, 'y', 14)
+    for k in range(4):
+        a = 45 + k*90
+        arc_seg(white, a-26, a+26, .36, .49, -1.29, -1.14, taper=1.05)
+    wheel(flux, 0, -1.24, 0, .35, .18, 'y', 14, 1.15)
+    wheel(eye, 0, -1.26, 0, .27, .15, 'y', 14, 1.10)  # bottom at y=-1.335
+
+    # 5. Heavy armoured trunnion bearing blocks at (+-1.46, 0, 0) & twin-girder overhead gantry beam
+    for s in (-1, 1):
+        # Armoured pillow-block bearing housing + upper/lower load-transfer gussets into cage rings
+        box(black, 1.46*s, 0, 0, .48, .78, .72)
+        box(iron, 1.33*s, -.48, 0, .24, .56, .38, -.32*s)
+        box(iron, 1.38*s, .48, 0, .24, .52, .38, .22*s)
+        wheel(steel, 1.62*s, 0, 0, .32, .34, 'x', 14)
+        wheel(brass, 1.77*s, 0, 0, .22, .14, 'x', 14)
+        # Heavy vertical gantry lift leg with mid-rib & upper knee gusset into top crossbar
+        box(iron, 1.54*s, 1.08, 0, .22, 1.94, .36)
+        box(black, 1.54*s, 1.16, 0, .28, .24, .44)
+        box(black, 1.36*s, 1.84, 0, .28, .38, .32, .55*s)
+    # Overhead load-bearing gantry crossbar (y=1.99..2.25) with cable clevises at +-0.79 and +-0.43
+    box(orange, 0, 2.12, 0, 3.44, .26, .48)
+    box(black, 0, 2.12, 0, 2.86, .16, .54)
+    for x in (-.79, -.43, .43, .79):
+        box(steel, x, 2.21, 0, .18, .12, .32)
+    finish('Runner', .023)
+
+
 build_driver()
 build_tender()
-
-# Suspended runner with tapered refractory lining and banded lifting cage.
-wheel(iron, 0, 0, 0, 1.08, 2, 'y', 24, 1.31)
-for y, radius, mat, height in [
-    (-1.22,.45,flux,.23),(-1.05,.71,brass,.21),(-.86,1.23,black,.19),
-    (-.697,1.16,flux,.11),(-.547,1.24,steel,.12),(.56,1.435,brass,.14),
-    (.72,1.41,flux,.17),(.96,1.53,black,.27),(1.15,1.45,orange,.12),
-    (1.23,1.31,eye,.05)]:
-    wheel(mat, 0, y, 0, radius, height, 'y', 24)
-for i in range(16):
-    a = tau*i/16
-    x, z = cos(a), sin(a)
-    wheel(black, x*1.29, .032, z*1.29, .144, 1.18, 'y', 8)
-    wheel(orange, x*1.33, .174, z*1.33, .146, .683, 'y', 8)
-    wheel(steel, x*1.39, 1.24, z*1.39, .062, .133, 'y', 6)
-for side in (-1,1):
-    wheel(black, side*1.46, 0, 0, .449, .58, 'x')
-    wheel(brass, side*1.745, 0, 0, .334, .16, 'x')
-    box(iron, side*1.59, 1.04, 0, .165, 2.14, .33)
-box(orange, 0, 2.12, 0, 3.37, .259, .456)
-finish('Runner', .023)
+build_runner()
 
 dest = Path(__file__).resolve().parents[2]/'assets'/'foundry.glb'
 if 'FINISHED' not in bpy.ops.export_scene.gltf(filepath=str(dest), export_format='GLB',
