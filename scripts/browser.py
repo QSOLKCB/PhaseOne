@@ -61,7 +61,7 @@ def test(url):
     # Exercise the unlocked input route in a regular browser session.
     js("document.querySelector('#view').requestPointerLock=undefined; document.querySelector('#start').click()")
     wait_for("document.querySelector('#hud').hidden===false")
-    assert js("return document.querySelector('#objective').textContent")=="Wake the tide engine"
+    wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
     receipt["deck"]=capture("deck")
     js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))")
     wait_for("document.querySelector('#objective').textContent==='Link both side relays'")
@@ -72,6 +72,12 @@ def test(url):
     receipt["fallback"]="enter without firing, pulse, reset and pause"
     receipt["network"]=js("return performance.getEntriesByType('resource').map(x=>x.name)")
     assert all(r.startswith(url) for r in receipt["network"])
+    standalone=BUILD/"PhaseOne-The-Breakwater.html"
+    request("/url",{"url":standalone.resolve().as_uri()+"?station&selftest"})
+    wait_for("document.querySelector('#test-report')?.textContent")
+    offline=json.loads(js("return document.querySelector('#test-report').textContent"))
+    assert offline==report,offline
+    receipt["standalone_sha256"]=hashlib.sha256(standalone.read_bytes()).hexdigest()
     print(json.dumps(receipt,indent=2))
     (BUILD/"browser.json").write_text(json.dumps(receipt,indent=2)+"\n")
 

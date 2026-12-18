@@ -111,11 +111,11 @@ export async function createBreakwater(canvas,layout){
    sweep.visible=lamp.visible=!!s.finish;
    sweep.rotation.y=time*.91;
    camera.aspect=w/h;
-   camera.fov=menu?48:focus?42:69;
+   camera.fov=menu?52:focus?42:69;
    camera.updateProjectionMatrix();
    if(menu){
      camera.position.set(-3.6+.38*Math.sin(time*.21),2.48,-2.1);
-     camera.lookAt(w/h<1?0:-2.32,1.73,rz);
+     camera.lookAt(w/h<1?0:-2.65,1.73,rz);
    }else{
      camera.position.set(s.x/1000,1.65,s.z/1000);
      camera.rotation.set(s.pitch*Math.PI/1800,-s.yaw*Math.PI/1800,0,'YXZ');

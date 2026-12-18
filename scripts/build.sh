@@ -7,7 +7,7 @@ WASM_CC=${WASM_CC:-clang-18}
 WASM_LD=${WASM_LD:-wasm-ld-18}
 mkdir -p build dist
 # Never allow a previous success to masquerade as the result of a failed build.
-rm -f build/breakwater dist/breakwater.bin build/bw-*.states build/evidence.json build/native.states build/wasm.states build/phaseone-native dist/phaseone.wasm
+rm -f build/PhaseOne-The-Breakwater.html build/breakwater dist/breakwater.bin build/bw-*.states build/evidence.json build/native.states build/wasm.states build/phaseone-native dist/phaseone.wasm
 python3 scripts/check_toolchain.py build
 WASM_LD_PATH=$(command -v "$WASM_LD")
 "$CC" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -o build/phaseone-native src/core/phaseone.c src/native/replay.c
@@ -25,4 +25,5 @@ cp assets/tide.glb dist/
 python3 scripts/trace_encode.py tests/traces/breakwater.json dist/breakwater.bin
 if [ -f LICENSE ]; then cp LICENSE dist/LICENSE; fi
 python3 scripts/trace_encode.py tests/traces/phaseone-001.json dist/phaseone-001.bin
+python3 scripts/offline.py
 printf '%s\n' 'Built build/phaseone-native and dist/ (phaseone.wasm + static web host)'

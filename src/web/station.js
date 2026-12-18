@@ -71,7 +71,7 @@ function enter(touch){
  touched=touch;active=playing=true;clear();
  $('hud').hidden=false;$('menu').hidden=true;$('touch').hidden=!touch;
  $('slot').hidden=touch;$('notice').textContent='';
- canvas.focus();audio.enable($('sound').checked);
+ hud(sim.read());canvas.focus();audio.enable($('sound').checked);
 }
 function fail(error){
  broken=true;pause();start.disabled=true;$('restart').disabled=true;
@@ -87,7 +87,6 @@ function controls(){
  function denied(){
    if(!lockPending)return;
    lockPending=false;
-   $('notice').textContent='Pointer lock unavailable. Drag to look or use arrow keys.';
    enter(true);
  }
  start.onclick=e=>{

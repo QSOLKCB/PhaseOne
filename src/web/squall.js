@@ -14,7 +14,7 @@ export function squall(scene,{mesh,add,rand,dark,led,box,glow}){
  }
  scene.add(rocks);
  for(let i=0;i<15;i++){
-   const x=(rand()-.5)*55,h=1+rand()*6,z=-9-rand()*16;
+   const x=(i%2?1:-1)*(12+rand()*18),h=1+rand()*6,z=-9-rand()*16;
    box(.13,h,.13,dark,x,h/2-1,z);
    box(.14,.12,.14,led,x,h-1,z)
  }

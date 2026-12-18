@@ -1,0 +1,4 @@
+PhaseOne · The Breakwater
+Copyright 2026 QSOL-IMC. Original source and geometry under Apache-2.0 (LICENSE).
+Three.js r169 including GLTFLoader, Reflector and BufferGeometryUtils
+Copyright 2010–2024 three.js authors. MIT licence in vendor/LICENSE.
