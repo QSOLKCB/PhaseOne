@@ -91,35 +91,123 @@ def finish(name, bevel):
         array.clear()
 
 
-# F-3 induction driver, twin hydraulic pistons and ceramic heat shield.
-box(black, 0, -.035, -.31, .19, .18, .53)
-box(iron, 0, .04, -.26, .169, .113, .45)
-box(orange, 0, .071, -.184, .186, .086, .24)
-box(black, 0, .114, -.189, .123, .016, .185)
-for i in range(7):
-    box(arc if i<5 else steel, 0, .124, -.258+i*.023, .087, .008, .011)
-wheel(black, 0, 0, -.65, .087, .4)
-for i in range(6):
-    wheel(brass, 0, 0, -.735+i*.039, .103, .026)
-    wheel(flux, 0, 0, -.716+i*.039, .096, .013)
-for z, r, mat in [(-.872,.095,steel),(-.845,.106,black),(-.805,.098,orange),
-                  (-.776,.103,steel),(-.51,.12,iron),(-.475,.116,white)]:
-    wheel(mat, 0, 0, z, r, .032)
-for side in (-1,1):
-    wheel(steel, .106*side, -.019, -.46, .023, .47)
-    wheel(orange, .098*side, -.029, -.264, .049, .34)
-    for z in (-.396,-.16,-.123):
-        wheel(iron, .098*side, -.029, z, .051, .021)
-    box(white, .102*side, .043, -.3, .036, .046, .35)
-    box(black, .055*side, .123, -.43, .025, .078, .042)
-    box(arc, .055*side, .153, -.407, .014, .013, .009)
+def build_driver():
+    # F-3 induction driver, twin hydraulic pistons and ceramic heat shield.
+    def profile(mat, x0, x1, pts):
+        prism([(x0, y, z) for z, y in pts], [(x1, y, z) for z, y in pts], mat)
+
+    def section(mat, z0, z1, pts, lean=0):
+        prism([(x, y, z0) for x, y in pts], [(x, y, z1+lean*y) for x, y in pts], mat)
+
+    def shell(mat, a0, a1, r0, r1, z0, z1, lean=0):
+        a0, a1 = a0*tau/360, a1*tau/360
+        section(mat, z0, z1, [(cos(a0)*r0, sin(a0)*r0), (cos(a1)*r0, sin(a1)*r0),
+                              (cos(a1)*r1, sin(a1)*r1), (cos(a0)*r1, sin(a0)*r1)], lean)
+
+    def bolt(mat, a, r, z, size=.007, h=.0065):
+        a = a*tau/360
+        def ring(d):
+            return [((r+d)*cos(a)-size*cos(t)*sin(a), (r+d)*sin(a)+size*cos(t)*cos(a),
+                     z+size*sin(t)) for t in [tau*(k+.5)/6 for k in range(6)]]
+        prism(ring(0), ring(h), mat)
+
+    # receiver: wedge lower chassis, stepped rear plate and mid core
+    profile(black, -.092, .092, [(-.045,-.125),(-.33,-.125),(-.5,-.038),(-.5,-.015),(-.045,-.015)])
+    profile(black, -.076, .076, [(-.038,-.01),(-.066,-.01),(-.066,.07),(-.052,.078),(-.038,.068)])
+    profile(iron, -.086, .086, [(-.066,-.016),(-.114,-.016),(-.114,.092),(-.082,.092),(-.066,.078)])
+    for s in (-1, 1):
+        wheel(steel, .058*s, .095, -.096, .007, .006, 'y', 6)
+    box(iron, 0, .008, -.208, .169, .048, .188)
+
+    # top cover: raked nose, raised edge guards, sloped recessed heat indicator housing
+    profile(orange, -.0925, .0925, [(-.114,.03),(-.304,.03),(-.286,.094),(-.118,.094)])
+    box(orange, 0, .101, -.124, .138, .014, .02)
+    for s in (-1, 1):
+        section(orange, -.114, -.322, [(.093*s,.094),(.093*s,.116),(.085*s,.123),(.069*s,.113),(.069*s,.094)], .34)
+    profile(black, -.069, .069, [(-.132,.094),(-.262,.099),(-.262,.103),(-.132,.097)])
+    profile(iron, -.042, .042, [(-.135,.096),(-.249,.1015),(-.249,.1065),(-.135,.101)])
+    profile(white, -.033, .033, [(-.143,.101),(-.233,.105),(-.233,.1095),(-.143,.1055)])
+    profile(brass, -.028, .028, [(-.148,.1055),(-.163,.1062),(-.163,.1105),(-.148,.1098)])
+    profile(arc, -.019, .019, [(-.168,.1065),(-.175,.1069),(-.175,.111),(-.168,.1106)])
+
+    # offset service latch on the near raised guard
+    box(iron, -.082, .122, -.174, .024, .006, .056)
+    wheel(brass, -.082, .127, -.194, .0055, .028, 'x', 6)
+    profile(steel, -.09, -.074, [(-.193,.124),(-.198,.131),(-.15,.133),(-.147,.126)])
+
+    # interlocked ceramic side cheek plates, chamfered mid pillow-block clamp, fasteners
+    for s in (-1, 1):
+        box(white, .097*s, .039, -.194, .024, .038, .132)
+        section(iron, -.258, -.278, [(.083*s,.061),(.112*s,.061),(.145*s,-.024),(.145*s,-.072),(.083*s,-.072)])
+        profile(white, .085*s, .109*s, [(-.279,.02),(-.372,.02),(-.406,.058),(-.279,.058)])
+    for z in (-.194, -.334):
+        wheel(steel, -.11, .039, z, .0075, .006, 'x', 6)
+
+    # forward finned cooling saddle and preserved twin rear sight posts
+    box(iron, 0, .034, -.35, .169, .1, .092)
+    box(iron, 0, .034, -.433, .169, .1, .074)
+    box(black, 0, .0865, -.388, .1, .005, .168)
     for i in range(5):
-        wheel(steel, .122*side, .038, -.437+i*.066, .009, .008, 'x', 6)
-for i in range(5):
-    box(iron, 0, .097, -.31-i*.035, .112, .031, .02)
-box(iron, 0, .118, -.805, .025, .087, .033)
-box(arc, 0, .155, -.784, .018, .023, .012)
-finish('Driver', .003)
+        z, t = -.318-i*.034, .118-i*.0035
+        profile(iron, -.052, .052, [(z+.006,.088),(z-.006,.088),(z-.017,t),(z-.005,t)])
+    for s in (-1, 1):
+        box(steel, .06*s, .095, -.388, .014, .022, .168)
+        box(black, .055*s, .123, -.43, .025, .078, .042)
+        box(arc, .055*s, .153, -.407, .014, .013, .009)
+
+    # breech bulkhead, glowing flux sleeve and heavy copper induction turns
+    wheel(iron, 0, 0, -.488, .113, .036, n=13)
+    wheel(flux, 0, 0, -.622, .086, .232, n=13)
+    for i in range(3):
+        wheel(brass, 0, 0, -.545-i*.077, .093, .044, n=13)
+
+    # split ceramic heat shield, steel central band clamp, belly cradle and fasteners
+    shell(iron, 68, 112, .099, .117, -.508, -.736)
+    for s in (-1, 1):
+        shell(white, 90+22*s, 90+46*s, .099, .118, -.508, -.614)
+        shell(white, 90+22*s, 90+46*s, .099, .118, -.628, -.736)
+        shell(white, 90+73*s, 90+104*s, .099, .118, -.508, -.736)
+    section(iron, -.508, -.736, [(-.078,-.084),(.078,-.084),(.052,-.115),(-.052,-.115)])
+    wheel(steel, 0, 0, -.621, .1205, .015, n=13)
+    for z in (-.56, -.682):
+        bolt(steel, 125, .118, z)
+
+    # near-side copper hydraulic return: cylinder gland -> breech union -> clamped coil run -> yoke -> muzzle
+    box(brass, -.099, .021, -.416, .02, .062, .02)
+    wheel(brass, -.097, .046, -.598, .009, .368, n=6)
+    box(steel, -.097, .046, -.488, .025, .025, .04)
+    box(steel, -.101, .048, -.621, .024, .026, .019, tau*65/360)
+    box(brass, -.097, .043, -.754, .024, .026, .026)
+    bolt(steel, 156, .108, -.754, .006, .006)
+
+    # twin hydraulic recoil buffers, rods and front yoke
+    for s in (-1, 1):
+        x, n = .1*s, (14 if s < 0 else 13)
+        r = .0485 if s < 0 else .0472
+        wheel(iron, x, -.045, -.115, r, .03, n=n)
+        wheel(orange, x, -.045, -.263, .045, .268, n=13)
+        wheel(iron, x, -.045, -.412, r, .036, n=n)
+        if s < 0:
+            wheel(steel, x, -.045, -.582, .0165, .304, n=6)
+        else:
+            box(steel, x, -.045, -.582, .023, .023, .304, tau/8)
+        box(steel, x, -.045, -.752, .032, .042, .038)
+    wheel(steel, -.1, -.045, -.752, .008, .048, 'x', 6)
+    wheel(iron, 0, 0, -.754, .106, .032, n=13)
+    box(iron, 0, -.045, -.754, .196, .03, .028)
+
+    # nested muzzle collars, dark bore core and preserved front sight post + bead
+    for z, r, mat in [(-.784,.111,steel),(-.811,.102,orange),(-.838,.108,black)]:
+        wheel(mat, 0, 0, z, r, .026, n=13)
+    wheel(steel, 0, 0, -.869, .084, .034, n=13, taper=1.15)
+    wheel(black, 0, 0, -.874, .054, .028, n=13)
+    box(iron, 0, .118, -.805, .025, .087, .033)
+    box(arc, 0, .155, -.784, .018, .023, .012)
+    # Stay below half the 3 mm lip thickness to avoid collapsed bevel faces.
+    finish('Driver', .00145)
+
+
+build_driver()
 
 # Floating armoured ladle tender. The eye stays at the simulation origin.
 wheel(iron, 0, 0, -.08, .586, .72, n=16)
