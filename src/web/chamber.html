@@ -29,6 +29,7 @@ button:hover{background:#217a90}button:disabled{opacity:.5;cursor:not-allowed}bu
 .telemetry strong{display:block;color:#718fa2;font-size:10px;letter-spacing:.14em;margin-bottom:6px}
 .telemetry span{font-family:ui-monospace,monospace;font-weight:700;font-size:18px}
 .live{color:#ff8b8b}.cleared{color:#76ffbb}footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:11px;color:#8199af;margin-bottom:5px}footer b{color:#ccecf5}
+nav a{color:#8ceeff;text-underline-offset:3px}
 #test-report{display:none}
 @media(max-width:700px){.shell{padding:10px;gap:9px}.stage{min-height:380px}.chip{display:none}.telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-bottom{left:10px;bottom:10px;right:10px;flex-wrap:wrap}header{margin:5px}}
 </style>
@@ -39,6 +40,6 @@ button:hover{background:#217a90}button:disabled{opacity:.5;cursor:not-allowed}bu
 <div class="stage-head">SIMULATION FACILITY / ROOM 01 <small>ORIGINAL PROCEDURAL ENVIRONMENT · WEBGL 2</small></div>
 <div class="crosshair" aria-hidden="true"></div><div class="stage-bottom"><span id="status" role="status">LOADING WASM SIMULATION...</span><div><button id="start">ENTER SIMULATION</button> <button id="reset" class="secondary">RESET (R)</button></div></div></div>
 <div class="telemetry"><div><strong>SIMULATION TICK</strong><span id="tick">0</span></div><div><strong>PLAYER POSITION (M)</strong><span id="location">0.00, 4.50</span></div><div><strong>TARGET STATUS</strong><span class="live" id="target">ACTIVE</span></div><div><strong>HIT SCORE</strong><span id="score">0</span></div></div>
-<footer><span><b>W A S D</b> MOVE · <b>MOUSE</b> LOOK · <b>LEFT CLICK</b> FIRE · <b>ESC</b> RELEASE · <b>R</b> RESET</span><span>C99 → WASM → WEBGL 2 · QSOL-IMC · APACHE-2.0</span></footer>
+<footer><span><b>W A S D</b> MOVE · <b>MOUSE</b> LOOK · <b>LEFT CLICK</b> FIRE · <b>ESC</b> RELEASE · <b>R</b> RESET</span><nav><a href="./index.html">002 / THE BREAKWATER ↗</a> · <a href="./foundry.html">003 / THE FOUNDRY ↗</a></nav><span>C99 → WASM → WEBGL 2 · QSOL-IMC · APACHE-2.0</span></footer>
 <pre id="test-report" aria-hidden="true"></pre>
 </main><script type="module" src="./game.js"></script></body></html>

@@ -38,7 +38,7 @@ jobs:
       - name: Browser input reset regression
         if: success()
         run: node --test tests/input-reset.test.mjs
-      - name: Breakwater and Foundry WebGL 2 and WASM smoke
+      - name: Verify all three missions under the Pages path in Chrome
         run: python3 scripts/browser.py
       - name: Archive source-pinned evidence (success or failure)
         if: always()
@@ -81,3 +81,28 @@ jobs:
           name: phaseone-foundry-offline
           path: build/PhaseOne-The-Foundry.html
           if-no-files-found: error
+      - name: Package tested site for GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/
+
+  pages:
+    name: Publish PhaseOne
+    needs: parity
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy the verified build
+        id: deploy
+        uses: actions/deploy-pages@v4
