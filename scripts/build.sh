@@ -7,17 +7,22 @@ WASM_CC=${WASM_CC:-clang-18}
 WASM_LD=${WASM_LD:-wasm-ld-18}
 mkdir -p build dist
 # Never allow a previous success to masquerade as the result of a failed build.
-rm -f build/evidence.json build/native.states build/wasm.states build/phaseone-native dist/phaseone.wasm
+rm -f build/breakwater dist/breakwater.bin build/bw-*.states build/evidence.json build/native.states build/wasm.states build/phaseone-native dist/phaseone.wasm
 python3 scripts/check_toolchain.py build
 WASM_LD_PATH=$(command -v "$WASM_LD")
 "$CC" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -o build/phaseone-native src/core/phaseone.c src/native/replay.c
+"$CC" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -o build/breakwater src/core/breakwater.c src/native/breakwater.c
 "$WASM_CC" --target=wasm32 -fuse-ld="$WASM_LD_PATH" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -ffreestanding -fno-builtin -nostdlib \
   -Wl,--no-entry -Wl,--export-memory -Wl,--initial-memory=131072 -Wl,--max-memory=131072 \
   -Wl,-z,stack-size=16384 -Wl,--export=phaseone_abi_version -Wl,--export=phaseone_require_abi \
   -Wl,--export=phaseone_reset -Wl,--export=phaseone_step -Wl,--export=phaseone_state_size \
   -Wl,--export=phaseone_serialize_state -Wl,--export=phaseone_input_ptr -Wl,--export=phaseone_state_ptr \
-  -o dist/phaseone.wasm src/core/phaseone.c
-cp src/web/index.html src/web/game.js src/web/renderer.js src/web/input.mjs dist/
+  -Wl,--export=bw_abi,--export=bw_input,--export=bw_output,--export=bw_layout \
+  -Wl,--export=bw_reset,--export=bw_step,--export=bw_write \
+  -o dist/phaseone.wasm src/core/phaseone.c src/core/breakwater.c
+cp -R src/web/. dist/
+cp assets/tide.glb dist/
+python3 scripts/trace_encode.py tests/traces/breakwater.json dist/breakwater.bin
 if [ -f LICENSE ]; then cp LICENSE dist/LICENSE; fi
 python3 scripts/trace_encode.py tests/traces/phaseone-001.json dist/phaseone-001.bin
 printf '%s\n' 'Built build/phaseone-native and dist/ (phaseone.wasm + static web host)'

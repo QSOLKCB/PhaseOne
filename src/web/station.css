@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--gold:#ffb465;--ice:#8ef8ff;--edge:clamp(18px,4.8vw,88px)}
+body{margin:0;background:#061421;color:#effbff;overflow:hidden;font:13px/1.55 ui-monospace,monospace;letter-spacing:.055em;user-select:none}
+#view,#menu,#hud{position:fixed;inset:0;width:100%;height:100%;outline:none;touch-action:none}
+#menu{background:linear-gradient(90deg,#030c15ee,#040e1e99 37%,transparent 74%),linear-gradient(0deg,#030c15b8,transparent 25%);display:flex;flex-direction:column;justify-content:space-between;padding:5vh var(--edge);overflow:auto;gap:24px}
+.brand,.row,footer,#options,label{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font:bold 17px Arial,sans-serif;letter-spacing:.2em}
+.brand i{display:inline-block;transform:skewX(-23deg);width:7px;height:22px;background:var(--gold);box-shadow:10px 0 var(--gold);margin-right:9px}
+.brand span,footer{font:12px ui-monospace,monospace;color:#b8cbd7}
+.kicker,#step{color:var(--gold);font-weight:bold;letter-spacing:.16em}
+h1{font:1000 clamp(40px,6.45vw,108px)/.91 'Arial Black',Arial,sans-serif;letter-spacing:-.061em;margin:20px 0}
+p{font:17px/1.55 system-ui,sans-serif;max-width:395px;color:#d7e8f0;letter-spacing:0;margin:20px 0 30px}
+button{font:700 13px ui-monospace,monospace;letter-spacing:.07em;border-radius:3px;border:1px solid #b6cfe680;color:#e9f9ff;background:#0c2331b3;padding:14px 21px;cursor:pointer;touch-action:none}
+button:hover{background:#315061}
+button:disabled{opacity:.55}
+#start{background:var(--gold);color:#171d26;border-color:transparent}
+#start:hover{background:#ffcd90}
+#options{margin-top:14px;background:#051221ce;width:min(405px,95%);padding:14px;font-size:12px}
+label{gap:6px}input{accent-color:var(--gold)}
+#notice{margin-top:12px;color:var(--ice);max-width:500px;overflow-wrap:anywhere}
+footer{justify-content:space-between;line-height:1.6}
+a{color:inherit;text-underline-offset:5px}
+#hud{pointer-events:none;text-shadow:0 2px 5px #000;background:radial-gradient(ellipse at center,transparent 55%,#04142478)}
+section,aside,#slot,#end,#feedback{position:absolute}
+section,#slot{left:3%;padding:12px 17px;border-left:3px solid var(--gold);background:linear-gradient(90deg,#03111de0,#05132296)}
+section{top:5%;max-width:60%}
+#objective{display:block;font:700 21px/1.4 system-ui,sans-serif;letter-spacing:0;margin:4px 0}
+#hint{color:#d2e6ed;letter-spacing:0}
+aside{top:5%;right:3%;text-align:right}
+#scope{width:clamp(100px,14vw,154px);aspect-ratio:1}
+#time{font-weight:700}
+#slot{bottom:5%;border-color:var(--ice)}
+#meter{height:3px;background:var(--ice);margin-top:8px;transform-origin:left}
+#reticle{position:absolute;left:50%;top:50%;width:6px;height:6px;transform:translate(-50%,-50%);border-radius:50%;background:white;box-shadow:0 0 4px black,0 0 0 9px #0003;outline:1px solid #ffffffe6;outline-offset:8px}
+#reticle.ready{outline-color:var(--ice);background:var(--ice);box-shadow:0 0 12px 5px #0adad688}
+#feedback,#end{left:50%;transform:translateX(-50%);text-align:center;background:#041421ce;white-space:nowrap}
+#feedback{top:57%;padding:4px 10px;color:var(--gold)}
+#feedback:empty{display:none}
+#end{bottom:9%;padding:16px 25px;border-top:2px solid var(--ice)}
+#end b{font:bold 25px Arial,sans-serif;color:var(--ice)}
+#touch>*{position:absolute;pointer-events:auto;touch-action:none}
+#pad,#pulse{width:110px;height:110px;bottom:6%;border:1px solid #c8eaff77;border-radius:50%;background:#06182188}
+#pad{left:6%;display:grid;place-items:center}
+#pad i{width:43%;height:43%;border-radius:50%;background:#94d6ef80}
+#pulse{right:5%;color:var(--gold);width:86px;height:86px}
+#use{right:6%;bottom:calc(6% + 100px)}
+#pause{right:4%;top:calc(5% + 144px);padding:8px 13px}
+@media(max-width:700px),(max-height:520px){
+ body{font-size:10px}.brand{font-size:13px}p{font-size:14px;margin:10px 0 18px}
+ #menu{gap:12px}h1{margin:12px 0;font-size:clamp(36px,10vw,54px)}
+ button{padding:11px 14px;font-size:11px}.row{gap:8px}
+ #slot{display:none}#objective{font-size:15px}section{padding:7px}
+ #end{bottom:auto;top:30%;padding:7px 12px}#end b{font-size:17px}
+ #scope{width:85px}#pause{top:calc(5% + 110px)}
+}
