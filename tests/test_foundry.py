@@ -121,9 +121,8 @@ class Foundry(unittest.TestCase):
         self.assertLess(sum(doc['accessors'][p['indices']]['count']//3
                             for m in doc['meshes'] for p in m['primitives']),18000)
 
-    def test_driver_geometry(self):
-        # Inspect the exported, bevelled mesh. The source prisms alone
-        # cannot reveal collapsed edges on the thin instrument housing.
+    def checked_mesh(self,name,limit):
+        # Inspect the exported mesh because bevels can collapse thin faces.
         data=(ROOT/'assets/foundry.glb').read_bytes()
         size=struct.unpack_from('<I',data,12)[0]
         doc=json.loads(data[20:20+size])
@@ -138,15 +137,16 @@ class Foundry(unittest.TestCase):
             step=view.get('byteStride',struct.calcsize(fmt))
             return [struct.unpack_from(fmt,binary,start+i*step) for i in range(a['count'])]
 
-        node=next(n for n in doc['nodes'] if n['name']=='Driver')
+        node=next(n for n in doc['nodes'] if n['name']==name)
         mesh=doc['meshes'][node['mesh']]
-        points=[]
+        materials={}
         count=0
         for part in mesh['primitives']:
             self.assertEqual(part.get('mode',4),4)
             vertices=rows(part['attributes']['POSITION'])
             self.assertTrue(all(math.isfinite(v) for p in vertices for v in p))
-            points.extend(vertices)
+            material=doc['materials'][part['material']]['name']
+            materials.setdefault(material,[]).extend(vertices)
             indices=[i for i, in rows(part['indices'])]
             self.assertEqual(len(indices)%3,0)
             count+=len(indices)//3
@@ -155,10 +155,33 @@ class Foundry(unittest.TestCase):
                 u=[x-y for x,y in zip(b,a)]
                 v=[x-y for x,y in zip(c,a)]
                 cross=[u[j]*v[j-1]-u[j-1]*v[j] for j in range(3)]
-                self.assertGreater(math.hypot(*cross),1e-13,'Collapsed Driver triangle')
-        self.assertLessEqual(count,5000)
-        x,y,z=zip(*points)
+                self.assertGreater(math.hypot(*cross),1e-13,f'Collapsed {name} triangle in {material}')
+        self.assertLessEqual(count,limit)
+        return materials
+
+    def test_driver_geometry(self):
+        driver=self.checked_mesh('Driver',5000)
+        x,y,z=zip(*(p for group in driver.values() for p in group))
         self.assertLessEqual(max(map(abs,x)),.14731)
         self.assertAlmostEqual(max(y),.1665,places=5)  # sight clearance
         self.assertAlmostEqual(min(z),-.888,places=5)  # muzzle
         self.assertLessEqual(max(z),-.03499)           # camera clearance
+
+    def test_tender_geometry(self):
+        tender=self.checked_mesh('Tender',6050)
+        # works.js recolours Ochre for the Warden and flashes Iron and Carbon.
+        self.assertTrue({'Ochre','Iron','Carbon','Eye','Flux'} <= tender.keys())
+        points=[p for group in tender.values() for p in group]
+        self.assertLess(max(math.hypot(*p) for p in points)*1.56,1.88)
+        x,y,z=zip(*points)
+        self.assertLessEqual(max(map(abs,x)),1)
+        self.assertGreaterEqual(min(y),-.797)
+        self.assertLessEqual(max(y),.757)
+        self.assertGreaterEqual(min(z),-.46)
+        self.assertLess(max(z),.67)  # beam starts just in front of the eye
+        ex,ey,ez=zip(*tender['Eye'])
+        for axis in (ex,ey):
+            self.assertAlmostEqual(min(axis)+max(axis),0,places=5)
+            self.assertGreater(max(axis),.13)
+        self.assertAlmostEqual(max(ez),.661,places=5)
+        self.assertEqual(max(ez),max(z))
