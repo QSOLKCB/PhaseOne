@@ -62,3 +62,17 @@ The reviewed geometry is in `build_driver()` in `scripts/art/foundry.py`.
 - Supplied Driver fragment SHA-256 `4f7cc5cc17020e43d2e5f6de5fd8359e195979b1ee77bf66f7af67078ff71d80`
 - The original 3 mm bevel setting collapsed four triangles at the instrument lip. Integration uses 1.45 mm for the Driver only. Two Blender 4.3.2 exports produced identical GLBs with SHA-256 `f7ccd318122d1e9620313bdc4efc8b56dfca40c10ce56e3ec35571574ec8f10e`.
 - Driver 4,968, Tender 5,836, Runner 6,600. The total is 17,404 triangles. The Tender and Runner retained their vertex attributes, indices and materials.
+
+## PHASEONE-003B · The Tender · 18 December 2026
+
+QSOL-IMC supplied the armoured lifting crab through an isolated Antigravity
+session using the kit from `68e00d7ce9dd36b4f09eabc8fb83496158bfe959`.
+The supplied report declares original geometry, no external assets and
+distribution under Apache-2.0. In `scripts/art/foundry.py`, `build_tender()`
+shares the Driver's profile, section and shell helpers. The Warden uses the
+same mesh with the existing in-game armour and colour changes.
+
+- Return ZIP SHA-256 `99670bacef3ff64e1054bc6d5f1d62c3b24099926e4215dbcbcedac333c897f3`
+- Supplied Tender fragment SHA-256 `2cd4c3d215efa84acdb898a7fa35bd57710158eca240c3f18252aa7dc7210dd4`
+- Two Blender 4.3.2 exports matched the handoff kit export with SHA-256 `fa1712194d940a8f3c7ebc403c521cc112434afe61f61b4008babc1e905834b0`.
+- Tender has 5,964 triangles and zero collapsed faces, down from 16 collapsed faces on the prior mesh. Driver and Runner retain their vertex attributes, indices and materials. Total triangle count is 17,532.

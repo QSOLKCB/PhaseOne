@@ -91,19 +91,22 @@ def finish(name, bevel):
         array.clear()
 
 
+def profile(mat, x0, x1, pts):
+    prism([(x0, y, z) for z, y in pts], [(x1, y, z) for z, y in pts], mat)
+
+
+def section(mat, z0, z1, pts, lean=0):
+    prism([(x, y, z0) for x, y in pts], [(x, y, z1+lean*y) for x, y in pts], mat)
+
+
+def shell(mat, a0, a1, r0, r1, z0, z1, lean=0):
+    a0, a1 = a0*tau/360, a1*tau/360
+    section(mat, z0, z1, [(cos(a0)*r0, sin(a0)*r0), (cos(a1)*r0, sin(a1)*r0),
+                          (cos(a1)*r1, sin(a1)*r1), (cos(a0)*r1, sin(a0)*r1)], lean)
+
+
 def build_driver():
     # F-3 induction driver, twin hydraulic pistons and ceramic heat shield.
-    def profile(mat, x0, x1, pts):
-        prism([(x0, y, z) for z, y in pts], [(x1, y, z) for z, y in pts], mat)
-
-    def section(mat, z0, z1, pts, lean=0):
-        prism([(x, y, z0) for x, y in pts], [(x, y, z1+lean*y) for x, y in pts], mat)
-
-    def shell(mat, a0, a1, r0, r1, z0, z1, lean=0):
-        a0, a1 = a0*tau/360, a1*tau/360
-        section(mat, z0, z1, [(cos(a0)*r0, sin(a0)*r0), (cos(a1)*r0, sin(a1)*r0),
-                              (cos(a1)*r1, sin(a1)*r1), (cos(a0)*r1, sin(a0)*r1)], lean)
-
     def bolt(mat, a, r, z, size=.007, h=.0065):
         a = a*tau/360
         def ring(d):
@@ -207,37 +210,110 @@ def build_driver():
     finish('Driver', .00145)
 
 
-build_driver()
+def build_tender():
+    # Keep the central eye on the beam axis, facing +Z.
+    # 1. Core chassis & deliberate rear-downward thermal exhaust plenum (z = -0.44..+0.40)
+    wheel(iron, 0, 0, -.02, .52, .64, n=14)
+    wheel(black, 0, 0, .28, .47, .20, n=14)
+    # Rear exhaust flange, hooded shroud petals, recessed furnace grate & angled deflector louvers
+    wheel(iron, 0, 0, -.36, .43, .08, n=14)
+    wheel(flux, 0, 0, -.385, .25, .04, n=14)
+    for k in range(4):
+        a = 45 + k*90
+        shell(black, a-34, a+34, .28, .44, -.36, -.44)
+    for y in (-.13, 0, .13):
+        profile(iron, -.26, .26, [(-.385,y+.026),(-.435,y-.012),(-.435,y-.052),(-.385,y-.014)])
 
-# Floating armoured ladle tender. The eye stays at the simulation origin.
-wheel(iron, 0, 0, -.08, .586, .72, n=16)
-wheel(black, 0, 0, .28, .52, .19, n=16)
-for mat, r, z in [(orange,.515,.38),(steel,.469,.423),(black,.411,.46),
-                  (flux,.372,.49),(iron,.323,.52),(brass,.261,.56),
-                  (black,.22,.585),(flux,.186,.6),(eye,.135,.635)]:
-    wheel(mat, 0, 0, z, r, .052, n=20)
-for i in range(12):
-    a = i*tau/12
-    box(black, .493*cos(a), .493*sin(a), .372, .16, .116, .14, a)
-    wheel(steel, .493*cos(a), .493*sin(a), .45, .032, .025, n=6)
-    box(flux, .279*cos(a), .279*sin(a), .555, .03, .043, .05, a)
-for side in (-1,1):
-    x = .695*side
-    wheel(steel, x, 0, 0, .2, .57, 'x')
-    box(black, x, .045, 0, .3, .74, .62)
-    box(orange, x, .275, .04, .33, .404, .72, side*-.18)
-    box(white, x, .342, .409, .202, .068, .04)
-    for i in range(4):
-        box(iron, x, .173-i*.078, .387, .237, .052, .056)
-    for y, m in [(-.22,brass),(-.32,iron),(-.416,black),(-.48,flux)]:
-        wheel(m, x, y, .014, .176, .083, 'y')
-    wheel(brass, x, .536, -.14, .04, .343, 'y')
-    wheel(flux, x, .715, -.14, .052, .044, 'y')
-    box(steel, side*.32, -.465, .112, .088, .39, .14, side*.37)
-    box(orange, side*.25, -.664, .173, .156, .18, .35, side*-.38)
-box(orange, 0, .563, .14, .59, .126, .71)
-box(black, 0, .638, .175, .43, .061, .42)
-finish('Tender', .015)
+    # 2. Armoured optical drum: quiet dark blast shroud, 4 heavy diagonal shutters, centred hot eye
+    wheel(iron, 0, 0, .42, .45, .10, n=16)
+    wheel(black, 0, 0, .495, .39, .09, n=16)
+    wheel(brass, 0, 0, .555, .275, .06, n=16)
+    wheel(black, 0, 0, .59, .225, .045, n=16)
+    wheel(flux, 0, 0, .615, .185, .045, n=16)
+    wheel(eye, 0, 0, .636, .152, .05, n=16)  # front at z=0.661, clear sightline for (0,0,0.67)
+
+    # 4 diagonal armoured iris shutters with hex-bolted lock plates
+    for k in range(4):
+        a = 45 + k*90
+        shell(black, a-22, a+22, .31, .49, .37, .545)
+        shell(orange, a-16, a+16, .39, .53, .36, .495)
+        rad = a*tau/360
+        wheel(steel, .43*cos(rad), .43*sin(rad), .55, .038, .04, n=6)
+
+    # Heavy overhanging optical brow visor & under-eye chin deflector
+    shell(orange, 68, 112, .34, .54, .34, .60, lean=-.18)
+    shell(white, 74, 106, .43, .53, .46, .605, lean=-.15)
+    shell(iron, 248, 292, .33, .51, .34, .55)
+
+    # 3. Dorsal carapace: stepped ochre hood, recessed dark radiator spine, crane lugs & heat-dump stacks
+    profile(orange, -.30, .30, [(-.35,.44),(.34,.44),(.43,.56),(.24,.68),(-.26,.66)])
+    profile(black, -.20, .20, [(-.32,.63),(.22,.65),(.22,.725),(-.24,.725)])
+    for x in (-.12, .12):
+        wheel(steel, x, .715, .10, .038, .04, 'y', n=6)
+    for s in (-1, 1):
+        # Heavy rear-swept dorsal heat-dump stacks
+        profile(iron, .31*s, .45*s, [(-.36,.42),(-.08,.42),(-.16,.69),(-.34,.69)])
+        profile(brass, .33*s, .43*s, [(-.33,.66),(-.18,.66),(-.22,.735),(-.33,.735)])
+        # Rear coolant transfer pipe linking stack to lift pod
+        wheel(brass, .46*s, .20, -.32, .045, .36, 'y', n=13)
+
+    # 4. Left & right armoured lift pods, sculpted diagonal side cowlings, thrusters & articulated ladle tongs
+    for s in (-1, 1):
+        # Structural side-arm bridge & exposed steel gimbal trunnion hub
+        box(black, .57*s, .00, -.02, .26, .46, .54)
+        wheel(steel, .63*s, .00, -.04, .16, .50, 'x', n=14)
+        # Sculpted ochre upper-front shoulder cowling (angled both in front and side views)
+        section(orange, -.14, .35, [
+            (.48*s, .46), (.84*s, .35), (.94*s, .08), (.82*s, -.06), (.54*s, -.02), (.46*s, .28)
+        ], lean=-.22)
+        # Stepped rear ochre thruster fairing with diagonal sweep
+        section(orange, -.36, -.12, [
+            (.48*s, .38), (.82*s, .30), (.92*s, .06), (.82*s, -.12), (.54*s, -.10), (.48*s, .20)
+        ])
+        # Bone-ceramic refractory heat plate inlaid on upper-front shoulder
+        section(white, .21, .41, [
+            (.54*s, .36), (.78*s, .28), (.82*s, .12), (.56*s, .16)
+        ], lean=-.18)
+        # Bolted iron side-cheek armour plate + exposed steel gimbal axle cap
+        profile(iron, .81*s, .94*s, [(-.28,-.16),(.24,-.16),(.30,.04),(.16,.14),(-.22,.14)])
+        wheel(steel, .92*s, -.02, -.02, .085, .07, 'x', n=13)
+        for z in (-.18, .16):
+            wheel(steel, .95*s, -.02, z, .038, .04, 'x', n=6)
+        # Recessed front thermal intake louvers
+        for y in (.02, -.12):
+            box(iron, .69*s, y, .35, .24, .055, .10)
+
+        # Gimballed underside lift thruster bell (clear downward exhaust direction)
+        wheel(iron, .69*s, -.24, -.02, .21, .16, 'y', n=14, taper=1.12)
+        wheel(brass, .69*s, -.36, -.02, .18, .09, 'y', n=14)
+        wheel(black, .69*s, -.45, -.02, .20, .12, 'y', n=14, taper=0.88)
+        wheel(flux, .69*s, -.51, -.02, .13, .05, 'y', n=14)
+
+        # Articulated load-bearing crucible lifting claw (trunnion + actuator + elbow + armoured tong + grip)
+        wheel(steel, .34*s, -.38, .12, .085, .14, 'x', n=13)
+        section(iron, .04, .24, [
+            (.28*s, -.34), (.44*s, -.34), (.52*s, -.56), (.34*s, -.58)
+        ])
+        # Visible steel hydraulic clamping ram bridging chin chassis to elbow knuckle
+        section(steel, .14, .22, [
+            (.16*s, -.44), (.22*s, -.40), (.42*s, -.53), (.36*s, -.58)
+        ])
+        wheel(steel, .43*s, -.57, .16, .062, .18, 'z', n=13)
+        # Forearm ochre wear-guard + inward-hooking forged steel ladle jaw + soot-dark grip pad
+        section(orange, .04, .34, [
+            (.36*s, -.54), (.52*s, -.54), (.44*s, -.75), (.28*s, -.72)
+        ])
+        section(steel, .10, .38, [
+            (.28*s, -.62), (.38*s, -.74), (.16*s, -.775), (.12*s, -.68)
+        ])
+        section(black, .14, .34, [
+            (.14*s, -.67), (.24*s, -.62), (.26*s, -.67), (.16*s, -.71)
+        ])
+    finish('Tender', .015)
+
+
+build_driver()
+build_tender()
 
 # Suspended runner with tapered refractory lining and banded lifting cage.
 wheel(iron, 0, 0, 0, 1.08, 2, 'y', 24, 1.31)
