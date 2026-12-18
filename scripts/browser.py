@@ -111,6 +111,49 @@ def test(url):
     (BUILD/"browser.json").write_text(json.dumps(receipt,indent=2)+"\n")
 
 
+def foundry(url):
+    path=url+"foundry.html"
+    standalone=BUILD/"PhaseOne-The-Foundry.html"
+    receipt={"browser":js("return navigator.userAgent"),
+             "standalone_sha256":hashlib.sha256(standalone.read_bytes()).hexdigest()}
+    digest=hashlib.sha256((BUILD/"fd-native.states").read_bytes()).hexdigest()
+    for target,name in [(path,"http"),(standalone.resolve().as_uri(),"file")]:
+        request("/url",{"url":target+"?selftest"})
+        wait_for("document.getElementById('test-report')?.textContent")
+        report=json.loads(js("return document.getElementById('test-report').textContent"))
+        print("Foundry",name,report,flush=True)
+        assert report=={"status":"PASS","frames":6,"sha256":digest},report
+        assert js("return performance.getEntriesByType('resource').every(e=>"+
+                  ("e.name.startsWith('"+url+"')" if name=="http" else
+                   "e.name.startsWith('data:')||e.name.startsWith('blob:')")+")")
+        receipt[name]=report
+    receipt["pour"]=capture("pour")
+    for tick in [330,1306]:
+        request("/url",{"url":path+"?selftest&frame="+str(tick)})
+        wait_for("document.getElementById('test-report')?.textContent")
+        assert json.loads(js("return document.getElementById('test-report').textContent"))["status"]=="PASS"
+        receipt[str(tick)]=capture("works-"+str(tick))
+    request("/url",{"url":path})
+    wait_for("document.getElementById('start')?.disabled===false")
+    receipt["menu"]=capture("foundry-menu")
+    start=request("/element",{"using":"css selector","value":"#start"})
+    request("/element/"+next(iter(start.values()))+"/click",{})
+    wait_for("document.getElementById('hud').hidden===false")
+    assert js("return document.getElementById('hud').dataset.shots")== "0"
+    receipt["locked"]=js("return document.pointerLockElement===document.getElementById('view')")
+    receipt["hall"]=capture("hall")
+    js("for(const code of ['KeyR','Space'])document.dispatchEvent(new KeyboardEvent('keydown',{code}))")
+    wait_for("document.getElementById('objective').textContent==='Prime both pumps'")
+    js("document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}))")
+    assert int(js("return document.getElementById('hud').dataset.shots"))>=3
+    js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}))")
+    wait_for("document.getElementById('hud').dataset.shots==='0'")
+    js("document.getElementById('pause').click()")
+    assert js("return !document.getElementById('menu').hidden")
+    receipt["controls"]="enter without firing, hold to kill, release, restart, pause"
+    (BUILD/"foundry-browser.json").write_text(json.dumps(receipt,indent=2)+"\n")
+
+
 if __name__=="__main__":
     server=http.server.ThreadingHTTPServer(("127.0.0.1",0),
         partial(http.server.SimpleHTTPRequestHandler,directory="dist"))
@@ -132,6 +175,7 @@ if __name__=="__main__":
             ]},"goog:loggingPrefs":{"browser":"ALL"}}}})
         session="/session/"+value["sessionId"]
         test("http://127.0.0.1:%d/"%server.server_port)
+        foundry("http://127.0.0.1:%d/"%server.server_port)
     finally:
         try:
             if session:

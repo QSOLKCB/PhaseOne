@@ -148,6 +148,10 @@ def run_checks():
     cmd([BUILD/"bw-histories"])
     cmd([BUILD/"breakwater",DIST/"breakwater.bin",BUILD/"bw-native.states"])
     cmd([node,ROOT/"scripts/bw-replay.mjs"])
+    CURRENT_CHECK = "foundry"
+    cmd([BUILD/"fd-histories"])
+    cmd([BUILD/"foundry",DIST/"foundry.bin",BUILD/"fd-native.states"])
+    cmd([node,ROOT/"scripts/fd-replay.mjs"])
     git_rev = cmd(["git", "rev-parse", "HEAD"], check=False)
     git_status = cmd(["git", "status", "--porcelain"], check=False)
     receipts = {
@@ -166,12 +170,15 @@ def run_checks():
         "python_version": platform.python_version(),
         "trace_sha256":sha(trace_path),"native_states_sha256":sha(BUILD/"native.states"),
         "wasm_states_sha256":sha(BUILD/"wasm.states"),"wasm_module_sha256":sha(wasm_module),
+        "foundry":{"snapshots":1696,"ticks":1695,"trace":sha(DIST/"foundry.bin"),
+              "native":sha(BUILD/"fd-native.states"),"wasm":sha(BUILD/"fd-wasm.states"),
+              "equipment":sha(DIST/"foundry.glb"),"html":sha(BUILD/"PhaseOne-The-Foundry.html")},
         "breakwater":{"snapshots":521,"ticks":520,"trace":sha(DIST/"breakwater.bin"),
               "native":sha(BUILD/"bw-native.states"),"wasm":sha(BUILD/"bw-wasm.states"),
               "reactor_glb":sha(DIST/"tide.glb")},
         "ticks":count-1,"snapshots":count,
         "commands":["./scripts/build.sh","python3 scripts/verify.py"],
-        "checks": {"breakwater":"PASS","native_selftest":"PASS","wasm_abi":"PASS","native_wasm_replay":"PASS",
+        "checks": {"foundry":"PASS","breakwater":"PASS","native_selftest":"PASS","wasm_abi":"PASS","native_wasm_replay":"PASS",
                    "malformed_traces":"PASS","mismatch_detection":"PASS","headless_browser_visual":"NOT RUN"}
     }
     receipts["checks"].update({"toolchain_pin":"PASS","native_replay":"PASS","golden_states":"PASS"})

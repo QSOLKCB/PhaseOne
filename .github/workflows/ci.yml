@@ -38,7 +38,7 @@ jobs:
       - name: Browser input reset regression
         if: success()
         run: node --test tests/input-reset.test.mjs
-      - name: Breakwater WebGL 2 and WASM smoke
+      - name: Breakwater and Foundry WebGL 2 and WASM smoke
         run: python3 scripts/browser.py
       - name: Archive source-pinned evidence (success or failure)
         if: always()
@@ -49,6 +49,9 @@ jobs:
             build/evidence.json
             build/bw-*.states
             build/browser.json
+            build/foundry-browser.json
+            build/fd-*.states
+            dist/foundry.bin
             build/*.png
             dist/breakwater.bin
             build/build.log
@@ -70,4 +73,11 @@ jobs:
         with:
           name: phaseone-offline
           path: build/PhaseOne-The-Breakwater.html
+          if-no-files-found: error
+      - name: Archive standalone Foundry
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phaseone-foundry-offline
+          path: build/PhaseOne-The-Foundry.html
           if-no-files-found: error

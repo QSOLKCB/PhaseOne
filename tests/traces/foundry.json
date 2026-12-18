@@ -1,0 +1,31 @@
+{
+  "schema": "FDT1",
+  "records": [
+    {"flags": ["forward", "fire"], "repeat": 21},
+    {"flags": ["forward"], "repeat": 59},
+    {"flags": ["left"], "repeat": 110},
+    {"flags": [], "repeat": 3, "yaw": -290},
+    {"flags": ["fire"], "repeat": 31},
+    {"flags": [], "repeat": 3, "yaw": -10},
+    {"flags": ["forward"], "repeat": 140},
+    {"flags": ["use"]},
+    {"flags": ["back"], "repeat": 360},
+    {"flags": [], "repeat": 6, "yaw": 300},
+    {"flags": ["fire"], "repeat": 68},
+    {"flags": ["forward"], "repeat": 140},
+    {"flags": ["use"]},
+    {"flags": ["back"], "repeat": 250},
+    {"flags": [], "repeat": 3, "yaw": -300},
+    {"flags": ["forward"], "repeat": 110},
+    {"flags": [], "yaw": -70},
+    {"flags": ["fire"], "repeat": 31},
+    {"flags": [], "yaw": 12},
+    {"flags": ["fire"], "repeat": 31},
+    {"flags": [], "repeat": 91},
+    {"flags": [], "yaw": 110},
+    {"flags": ["fire"], "repeat": 61},
+    {"flags": [], "yaw": -52},
+    {"flags": ["forward"], "repeat": 170},
+    {"flags": ["use"]}
+  ]
+}

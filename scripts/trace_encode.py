@@ -10,10 +10,10 @@ FLAG = {"forward": 1, "back": 2, "left": 4, "right": 8, "fire": 16}
 
 def encode(source: pathlib.Path) -> bytes:
     trace = json.loads(source.read_text(encoding="utf-8"))
-    if set(trace) != {"schema", "records"} or trace["schema"] not in ("P1T1", "BWT1"):
+    if set(trace) != {"schema", "records"} or trace["schema"] not in ("P1T1", "BWT1", "FDT1"):
         raise ValueError("invalid trace schema")
     flags = dict(FLAG)
-    if trace["schema"] == "BWT1":
+    if trace["schema"] in ("BWT1", "FDT1"):
         flags.update(use=32, focus=64)
     records = []
     for entry in trace["records"]:

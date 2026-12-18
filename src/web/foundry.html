@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Foundry · PhaseOne</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./station.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+:root{--gold:#ff914d;--ice:#82fff1}
+#menu{background:linear-gradient(90deg,#080a11ef,#100d13a8 34%,transparent 73%),linear-gradient(0deg,#070811cf,transparent 19%)}
+h1{color:#fff7e6;font-size:clamp(48px,8.5vw,145px);line-height:.86}
+.brand i{box-shadow:10px 0 var(--gold),20px 0 var(--gold);margin-right:19px}
+#scope{width:clamp(104px,17vw,206px);aspect-ratio:1.32}
+#life,#alarm{position:absolute;bottom:5%;background:#080d19dc;padding:7px 14px;border-left:3px solid currentColor}
+#life{right:3%;color:var(--ice)}#hp{font:bold 24px Arial}
+#alarm{bottom:24%;left:50%;transform:translateX(-50%);color:#ff8566;font-weight:bold;text-align:center}
+#alarm:empty{display:none}
+#hud.hit{box-shadow:inset 0 0 12vw #ff270690}
+#end{pointer-events:auto;cursor:pointer;z-index:2}
+#meter{background:var(--gold)}
+@media(max-width:700px),(max-height:520px){
+ #life{bottom:1%;right:40%;padding:2px 7px}#hp{font-size:14px}#alarm{bottom:18%;padding:4px}
+ #scope{width:90px}#end{top:44%}#feedback{top:55%}
+}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="First person view of the Foundry"></canvas>
+<div id="menu">
+  <div class="brand"><i></i>PHASEONE <span> / 003</span></div>
+  <main>
+    <div class="kicker">SUBLEVEL 06 &nbsp; / &nbsp; CASTING WORKS</div>
+    <h1>THE<br>FOUNDRY</h1>
+    <p id="brief">The casting floor is locked down. Take out the sentries, prime both coolant pumps and break through to the Warden.</p>
+    <div class="row">
+      <button id="start" disabled>LOADING…</button>
+      <button id="restart" hidden>RESTART</button>
+      <button id="settings">OPTIONS</button>
+    </div>
+    <div id="options" hidden>
+      <label>Sensitivity <input id="sense" type="range" min=".3" max="4" step=".1" value="1.6"></label>
+      <label><input type="checkbox" id="invert"> Invert Y</label>
+      <label><input type="checkbox" id="sound" checked> Sound</label>
+      <label><input type="checkbox" id="flash" checked> Combat flashes</label>
+      <label><input type="checkbox" id="eco"> Lower resolution</label>
+    </div>
+    <div id="notice" role="status"></div>
+  </main>
+  <footer><span id="keys">WASD move · Mouse look · LMB fire · RMB focus · E use · R restart · Esc pause</span>
+    <nav><a href="./index.html">002 / THE FOUNDRY ↗</a></nav></footer>
+</div>
+<div id="hud" hidden>
+  <section><div id="step"></div><strong id="objective"></strong><div id="hint"></div></section>
+  <aside><canvas id="scope" width="264" height="200" aria-label="North-up foundry map"></canvas><div id="time"></div></aside>
+  <div id="life"><b id="hp"></b> &nbsp; HULL</div><div id="alarm"></div>
+  <div id="reticle"></div><div id="feedback"></div>
+  <div id="slot">F–03 &nbsp; / &nbsp; RIVET DRIVER <div id="meter"></div></div>
+  <div id="end" hidden><b>POUR COMPLETE</b><div id="stats"></div><small>R / Y to restart · Touch the panel to retry</small></div>
+  <div id="touch" hidden>
+    <button id="pause">Ⅱ</button><div id="pad"><i></i></div>
+    <button id="use">USE</button><button id="pulse">FIRE</button>
+  </div>
+</div>
+<pre id="test-report" hidden></pre>
+<script type="module" src="./forge.js"></script>
+</body>
+</html>
