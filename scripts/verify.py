@@ -145,6 +145,7 @@ def run_checks():
     if state_at(native_bytes,0) != {"tick":0,"x_mm":0,"z_mm":4500,"yaw_deci":0,"pitch_deci":0,"target_alive":1,"score":0}:
         raise ValueError("Unexpected initial state")
     CURRENT_CHECK = "breakwater"
+    cmd([BUILD/"bw-histories"])
     cmd([BUILD/"breakwater",DIST/"breakwater.bin",BUILD/"bw-native.states"])
     cmd([node,ROOT/"scripts/bw-replay.mjs"])
     git_rev = cmd(["git", "rev-parse", "HEAD"], check=False)

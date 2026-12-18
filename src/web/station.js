@@ -20,6 +20,7 @@ const brief=[
 ];
 function drawMap(s){
  const m=$('scope').getContext('2d'),v=sim.layout;
+ $('scope').dataset.z=s.z;
  m.fillStyle='#031321d9';m.fillRect(0,0,264,264);
  m.strokeStyle='#72909d';m.lineWidth=2;m.strokeRect(54,54,156,156);
  m.fillStyle='#506472';
@@ -58,13 +59,16 @@ function clear(){
  pad.firstElementChild.style.transform='';
 }
 function reset(){
- clear();sim.reset();time=0;zoom=false;
+ lastWidth=0;clear();sim.reset();time=0;zoom=false;
 }
 function pause(){
  lockPending=false;active=false;clear();audio.enable(false);
  if(document.pointerLockElement===canvas)document.exitPointerLock();
  $('menu').hidden=false;$('hud').hidden=true;
- if(playing){start.textContent='RESUME';$('restart').hidden=false}
+ if(playing){
+   start.textContent='RESUME';$('restart').hidden=false;
+   $('brief').textContent=$('objective').textContent+' · '+$('hint').textContent;
+ }
 }
 function enter(touch){
  if(broken||active)return;zoom=false;
@@ -143,9 +147,13 @@ function controls(){
  };
  document.onkeyup=e=>held.delete(e.code);
 }
+function controller(){
+ try{return Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard')}
+ catch{return undefined}
+}
 function step(){
  const down=k=>held.has(k);
- const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard');
+ const pad=controller();
  const axis=i=>Math.abs(pad?.axes[i]||0)>.16?pad.axes[i]:0;
  const pressed=i=>!!pad?.buttons[i]?.pressed;
  const zoom=focus||down('ShiftLeft')||pressed(6);
@@ -153,17 +161,17 @@ function step(){
   (down('KeyS')||my>14||axis(1)>.4?2:0)|(down('KeyA')||mx< -14||axis(0)<-.4?4:0)|
   (down('KeyD')||mx>14||axis(0)>.4?8:0)|(fire||pressed(7)?16:0)|
   (use||pressed(0)?32:0)|(zoom?64:0);
- const sense=Number($('sense').value),gain=zoom?.45:1;
+ const sense=Number($('sense').value),gain=zoom ? .45 : 1;
  const yaw=dx*sense+28*(axis(2)+down('ArrowRight')-down('ArrowLeft'));
  const pitch=dy*sense+24*(axis(3)+down('ArrowDown')-down('ArrowUp'));
  sim.step(flags,clamp(Math.round(yaw*gain),300),clamp(Math.round(pitch*gain*($('invert').checked?1:-1)),300));
  dx=dy=0;fire=use=false;return zoom;
 }
-let zoom=false;
+let zoom=false,lastWidth=0,lastHeight=0;
 function frame(now){
  try{
    const delta=previous?Math.min(250,now-previous):0;previous=now;
-   const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard');
+   const pad=controller();
    const toggle=!!pad?.buttons[9]?.pressed;
    if(toggle&&!prevPad){if(active)pause();else enter(true)}
    prevPad=toggle;
@@ -174,8 +182,12 @@ function frame(now){
    const s=sim.read();
    if(broken)return;
    if(active||!playing)time+=delta/1000;
+   if(!active&&playing&&canvas.clientWidth===lastWidth&&canvas.clientHeight===lastHeight){
+     requestAnimationFrame(frame);return;
+   }
+   lastWidth=canvas.clientWidth;lastHeight=canvas.clientHeight;
    if(active){audio.update(s,time);hud(s)}
-   world.draw(s,{time,menu:!playing,focus:zoom,flashes:$('flash').checked,scale:$('eco').checked?.65:1});
+   world.draw(s,{time,menu:!playing,focus:zoom,flashes:playing&&$('flash').checked,scale:$('eco').checked?.65:1});
    requestAnimationFrame(frame);
  }catch(e){fail(e)}
 }

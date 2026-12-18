@@ -45,12 +45,14 @@ aside{top:5%;right:3%;text-align:right}
 #pad i{width:43%;height:43%;border-radius:50%;background:#94d6ef80}
 #pulse{right:5%;color:var(--gold);width:86px;height:86px}
 #use{right:6%;bottom:calc(6% + 100px)}
-#pause{right:4%;top:calc(5% + 144px);padding:8px 13px}
+#pause{right:4%;top:calc(5% + 196px);padding:8px 13px}
 @media(max-width:700px),(max-height:520px){
  body{font-size:10px}.brand{font-size:13px}p{font-size:14px;margin:10px 0 18px}
  #menu{gap:12px}h1{margin:12px 0;font-size:clamp(36px,10vw,54px)}
  button{padding:11px 14px;font-size:11px}.row{gap:8px}
  #slot{display:none}#objective{font-size:15px}section{padding:7px}
  #end{bottom:auto;top:30%;padding:7px 12px}#end b{font-size:17px}
- #scope{width:85px}#pause{top:calc(5% + 110px)}
+ #scope{width:85px}#pause{top:calc(5% + 120px)}
 }
+@media(max-height:460px){#pause{right:auto;left:3%;top:38%}#pad{height:80px;width:80px}#use{bottom:calc(6% + 76px)}#pulse{height:66px;width:66px}}
+@media(max-width:430px){#menu{background:linear-gradient(0deg,#040d18e6,transparent),linear-gradient(90deg,#030c15ae,transparent)}h1{font-size:10vw}.row{gap:5px}button{padding:11px 9px}}

@@ -58,18 +58,36 @@ def test(url):
     request("/url",{"url":url})
     wait_for("document.querySelector('#start')?.disabled === false")
     receipt["menu"]=capture("menu")
+    # A trusted WebDriver click exercises the normal entry gesture.
+    start=request("/element",{"using":"css selector","value":"#start"})
+    request("/element/"+next(iter(start.values()))+"/click",{})
+    wait_for("document.querySelector('#hud').hidden===false")
+    wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
+    locked=js("return document.pointerLockElement===document.querySelector('#view')")
+    receipt["pointer_lock"]="granted" if locked else "fallback"
+    if locked:
+        receipt["locked_frame"]=capture("locked")
+        js("document.exitPointerLock()")
+    else:
+        js("document.querySelector('#pause').click()")
+    wait_for("document.querySelector('#menu').hidden===false")
     # Exercise the unlocked input route in a regular browser session.
     js("document.querySelector('#view').requestPointerLock=undefined; document.querySelector('#start').click()")
     wait_for("document.querySelector('#hud').hidden===false")
     wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
+    wait_for("document.querySelector('#time').textContent!=='0.00 s'")
     receipt["deck"]=capture("deck")
     js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))")
     wait_for("document.querySelector('#objective').textContent==='Link both side relays'")
+    # Walk to the north rail and verify the player marker actually moved.
+    js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))")
+    wait_for("document.querySelector('#scope').dataset.z==='-6250'")
     js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}))")
     wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
     js("document.querySelector('#pause').click()")
     assert js("return !document.querySelector('#menu').hidden")
-    receipt["fallback"]="enter without firing, pulse, reset and pause"
+    assert js("return document.querySelector('#scope').dataset.z")== '4500'
+    receipt["fallback"]="enter without firing, pulse, move to north limit, reset and pause"
     receipt["network"]=js("return performance.getEntriesByType('resource').map(x=>x.name)")
     assert all(r.startswith(url) for r in receipt["network"])
     standalone=BUILD/"PhaseOne-The-Breakwater.html"

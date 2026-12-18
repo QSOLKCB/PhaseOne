@@ -4,41 +4,61 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Native and WebAssembly proof](https://github.com/QSOLKCB/PhaseOne/actions/workflows/ci.yml/badge.svg)](https://github.com/QSOLKCB/PhaseOne/actions/workflows/ci.yml)
-![Milestone: PHASEONE-001](https://img.shields.io/badge/milestone-PHASEONE--001-blueviolet)
+![Milestone: PHASEONE-002](https://img.shields.io/badge/milestone-PHASEONE--002-orange)
 
 > **Write the C99 simulation once. Run it natively. Compile to WebAssembly. Render using WebGL 2.**
 
 PhaseOne is a QSOL-IMC experiment in compiling an original first-person game-oriented **C99 simulation** to both a native Linux headless runner and a browser WASM runtime. Browser presentation uses a thin, static JavaScript host and original procedural WebGL 2 graphics. It is **not** a port or reproduction of an existing proprietary game.
 
-## PHASEONE-001 — runnable technical demonstration
+## PHASEONE-002 — The Breakwater
 
-This implementation provides:
-- C99 fixed-tick integer simulation: first-person motion, wall/obstacle collision, aiming, target hit detection and score.
-- Native CLI replay and direct LLVM/Clang `wasm32` compilation from the **identical C99 core** (no full game engine or Emscripten runtime).
-- One small original WebGL 2 training chamber, pointer-lock mouse look, WASD, firing and reset.
-- A versioned input and snapshot ABI, replay trace, expected reference states, negative tests and native/WASM parity verification.
-- Static browser files without an online gameplay service, npm dependencies or external game assets.
+A storm has knocked out the light at Station 09. Take the pulse inductor onto the Southern Ocean platform and restart the beacon.
 
-**Verification boundary:** native and WASM replay parity was executed locally across 311 ticks (312 snapshots), with identical state bytes and deliberate mismatch detection. Browser rendering and gameplay are *implemented but not yet verified in an interactive browser*; do not consider all PHASEONE-001 gates complete.
+1. **Wake the engine.** Aim at the amber centre of the turbine and fire.
+2. **Charge west and east in either order.** Get within five metres, clear the condenser housings and fire while the selected shutter is open. Amber means available, red means closed, cyan means connected.
+3. **Return power to the iris.** Look north and hit the exposed centre during its open phase.
+4. **Light the beacon.** Go to the green square at the south rail and use the console. The mission records time and shots. Stay to watch the storm clear or reset for another run.
 
-## Run locally
+The C99 mission controls movement, collisions, line of sight, timed apertures and completion at 60 ticks per second. The presentation combines a Blender Python turbine with a locally bundled Three.js r169 renderer, moving water, procedural deck markings, rain, lightning and synthesised sound. No remote game service or package installation is needed to play.
 
-Prerequisites: C99 compiler; **Clang/LLD 18.1.3** (see `.llvm-version`); Python 3; **Node 22.23.4** only for development-time replay tests (see `.node-version`; no npm install). The build fails closed on version mismatches. For Ubuntu 24.04 install `clang-18 lld-18`; consult [implementation notes](docs/IMPLEMENTATION-001.md) for acquisition instructions.
+### Controls
+
+| Action | Mouse and keyboard | Standard controller |
+| --- | --- | --- |
+| Enter or pause | Enter Station button / Escape | Start |
+| Move and aim | WASD and mouse or arrow keys | Left and right sticks |
+| Pulse | Left click or Space | Right trigger |
+| Focus and slow down | Hold right click or left Shift | Left trigger |
+| Use console | E | A |
+| Replay | R or pause and Restart | Pause and select Restart on screen |
+
+Touch uses the left pad to move, a drag on the view to look, and the Fire, Use and pause buttons. The same controls appear if pointer lock is unavailable. Options include sensitivity, invert Y, sound, lightning and lower resolution. Disable lightning before entering if flashes are uncomfortable.
+
+### Run locally
+
+Download the **phaseone-offline** artifact from a successful build, extract it and open **PhaseOne-The-Breakwater.html** in a WebGL 2 browser. The **phaseone-breakwater** artifact contains the static site including the original chamber. Serve the extracted site with `python3 -m http.server 8000 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8000/).
+
+To compile from source use a C99 compiler, Python 3 and Clang/LLD 18.1.3 (see `.llvm-version`). Ubuntu 24.04 supplies `clang-18 lld-18`. Node 22.23.4 is pinned for the existing replay verifier only. There is no npm build. Blender is optional when using the committed turbine.
 
 ```sh
 ./scripts/build.sh
+python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 scripts/verify.py
-python3 -m http.server 8000 --directory dist
+node --test tests/input-reset.test.mjs
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Navigate to `http://localhost:8000/`. Select **ENTER SIMULATION**, then use WASD, mouse look, left click to fire, Escape to release, and R to reset. The browser must support WebAssembly, pointer lock and WebGL 2. The built-in WASM/browser replay diagnostic is available at `/?selftest=1`; its JSON report is exposed through the page's `#test-report` element.
+The build produces the static site in `dist/`, the standalone game in `build/` and two headless native runners. Run `python3 scripts/browser.py` with a matching Chrome and ChromeDriver to check the served and standalone station. See [mission notes](docs/PHASEONE-002.md) for the recorded route, limitations and evidence format.
 
-The compiler and test dependencies are **development tools**; the browser bundle contains only HTML/CSS/JS, WebAssembly, and procedural geometry. Build artifacts are generated in `dist/` and `build/` and are not committed. No automatic Pages deployment or release is added.
+### PHASEONE-001 — Training chamber
+
+The original native and WASM proof remains available at [chamber.html](http://127.0.0.1:8000/chamber.html). Its reference run has 311 ticks and 312 snapshots. The original [self-test](http://127.0.0.1:8000/?selftest=1) and the new [station diagnostic](http://127.0.0.1:8000/?station&selftest=1) write JSON to `#test-report`. Each checks its own replay contract.
 
 ## Documentation
 
 | Document | Purpose |
 | --- | --- |
+| [PHASEONE-002](docs/PHASEONE-002.md) | Station design, checks, ABI and controls |
 | [PHASEONE-001](docs/PHASEONE-001.md) | Acceptance gates and minimal vertical slice |
 | [Implementation notes](docs/IMPLEMENTATION-001.md) | Current code, local commands, ABI, reproducibility and limitations |
 | [Architecture](docs/ARCHITECTURE.md) | Simulation/host split, replay contract and portability |
@@ -52,6 +72,6 @@ The compiler and test dependencies are **development tools**; the browser bundle
 
 **Correctness before performance. Offline-first. No heavyweight browser runtime. Original game IP. No hidden cloud services.**
 
-The source code is Apache-2.0 licensed. Original assets and third-party materials follow the provenance policy.
+Original PhaseOne code and art use Apache-2.0. Three.js and its addons retain their [MIT licence](src/web/vendor/LICENSE). See the [provenance record](docs/ORIGINALITY.md).
 
 **Maintained by QSOL-IMC.**
