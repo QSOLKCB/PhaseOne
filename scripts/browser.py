@@ -5,6 +5,7 @@ import hashlib
 import http.server
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import subprocess
 import threading
 import time
@@ -46,6 +47,19 @@ def capture(name):
     return hashlib.sha256(data).hexdigest()
 
 
+def chamber(url):
+    request("/url",{"url":url+"chamber.html?selftest=1"})
+    wait_for("document.getElementById('test-report')?.textContent")
+    report=json.loads(js("return document.getElementById('test-report').textContent"))
+    assert report["status"]=="PASS" and report["browserWebGL2"],report.get("error")
+    snapshots=bytes.fromhex(report["snapshotsHex"])
+    assert snapshots==(BUILD/"native.states").read_bytes()
+    print("Training chamber browser replay",report["count"],hashlib.sha256(snapshots).hexdigest())
+    request("/url",{"url":url+"chamber.html"})
+    wait_for("document.getElementById('status')?.textContent.startsWith('READY')")
+    assert js("return document.querySelector('nav a').href")==url+"index.html"
+
+
 def test(url):
     receipt={"browser":js("return navigator.userAgent")}
     request("/url",{"url":url+"?station&selftest"})
@@ -57,6 +71,8 @@ def test(url):
     receipt["replay"]=report
     request("/url",{"url":url})
     wait_for("document.querySelector('#start')?.disabled === false")
+    assert js("return Array.from(document.querySelectorAll('nav a'),a=>a.href)")==[
+        url+"chamber.html",url+"foundry.html"]
     receipt["menu"]=capture("menu")
     # A trusted WebDriver click exercises the normal entry gesture.
     start=request("/element",{"using":"css selector","value":"#start"})
@@ -135,6 +151,8 @@ def foundry(url):
         receipt[str(tick)]=capture("works-"+str(tick))
     request("/url",{"url":path})
     wait_for("document.getElementById('start')?.disabled===false")
+    assert js("return Array.from(document.querySelectorAll('nav a'),a=>a.href)")==[
+        url+"index.html",url+"chamber.html"]
     receipt["menu"]=capture("foundry-menu")
     start=request("/element",{"using":"css selector","value":"#start"})
     request("/element/"+next(iter(start.values()))+"/click",{})
@@ -162,8 +180,11 @@ def foundry(url):
 
 
 if __name__=="__main__":
+    # Only expose the built site, mounted under the project path used on Pages.
+    site=TemporaryDirectory()
+    (Path(site.name)/"PhaseOne").symlink_to(Path("dist").resolve(),target_is_directory=True)
     server=http.server.ThreadingHTTPServer(("127.0.0.1",0),
-        partial(http.server.SimpleHTTPRequestHandler,directory="dist"))
+        partial(http.server.SimpleHTTPRequestHandler,directory=site.name))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     driver=subprocess.Popen(["chromedriver","--port=9515"])
     try:
@@ -181,8 +202,10 @@ if __name__=="__main__":
                 "--window-size=1280,800","--disable-dev-shm-usage"
             ]},"goog:loggingPrefs":{"browser":"ALL"}}}})
         session="/session/"+value["sessionId"]
-        test("http://127.0.0.1:%d/"%server.server_port)
-        foundry("http://127.0.0.1:%d/"%server.server_port)
+        url="http://127.0.0.1:%d/PhaseOne/"%server.server_port
+        chamber(url)
+        test(url)
+        foundry(url)
     finally:
         try:
             if session:
@@ -194,3 +217,5 @@ if __name__=="__main__":
             driver.terminate()
             driver.wait(timeout=10)
             server.shutdown()
+            server.server_close()
+            site.cleanup()

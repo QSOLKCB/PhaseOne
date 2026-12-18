@@ -6,6 +6,12 @@
 [![Native and WebAssembly proof](https://github.com/QSOLKCB/PhaseOne/actions/workflows/ci.yml/badge.svg)](https://github.com/QSOLKCB/PhaseOne/actions/workflows/ci.yml)
 ![Milestone: PHASEONE-003](https://img.shields.io/badge/milestone-PHASEONE--003-orange)
 
+### Play in your browser
+
+[**The Breakwater**](https://qsolkcb.github.io/PhaseOne/) · [**The Foundry**](https://qsolkcb.github.io/PhaseOne/foundry.html) · [**Training Chamber**](https://qsolkcb.github.io/PhaseOne/chamber.html)
+
+Open any mission in a WebGL 2 browser. The menu links let you switch missions. GitHub Actions publishes the tested `dist/` folder after a successful push to `main`. Pull requests run the same browser checks under `/PhaseOne/` without publishing.
+
 > **Write the C99 simulation once. Run it natively. Compile to WebAssembly. Render using WebGL 2.**
 
 PhaseOne is a QSOL-IMC experiment in compiling an original first-person game-oriented **C99 simulation** to both a native Linux headless runner and a browser WASM runtime. Browser presentation uses a thin, static JavaScript host and original procedural WebGL 2 graphics. It is **not** a port or reproduction of an existing proprietary game.
