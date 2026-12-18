@@ -77,7 +77,7 @@ export function haze(renderer,scene,camera,light,clock){
         float h=dot(d,axis);
         float r2=dot(d,d)-h*h;
         float cone=1.-smoothstep(.014,.42,r2/max(.01,h*h));
-        float dust=.78+.22*sin(p.x*2.4+p.y+clock*.7+sin(3.*p.z+clock*.35));
+        float dust=.72+.28*sin(p.x*2.4+p.y+clock*.7+sin(3.*p.z+clock*.35));
         scatter.x+=cone*max(0.,1.-abs(h-3.)*.139)*dust;
         vec3 heat=p-hot;
         scatter.y+=max(0.,1.-dot(heat,heat)*.046)*dust;
@@ -91,7 +91,7 @@ export function haze(renderer,scene,camera,light,clock){
         bleed+=max(vec3(0.),texture2D(base,st+texel*off).rgb-.78);
       }
       col+=min(bleed*.024,vec3(.88,.66,.4));
-      col+=stride*(vec3(.036,.068,.093)*scatter.x+vec3(.14,.028,.003)*scatter.y);
+      col+=stride*(vec3(.023,.049,.066)*scatter.x+vec3(.14,.028,.003)*scatter.y);
       col*=1.08-.32*dot(st-.5,st-.5);
       col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
       gl_FragColor=vec4(clamp(col,0.,1.),1.);

@@ -81,7 +81,9 @@ function hud(s){
  $('life').style.color=s.hp<35?'#ff6746':'';
  $('hud').classList.toggle('hit',!!s.hurt&&s.tick-s.hurt<15&&$('flash').checked);
  $('meter').style.transform='scaleX('+s.heat/1000+')';
+ $('hud').classList.toggle('done',!!s.finished);
  $('reticle').classList.toggle('ready',!!s.aim);
+ $('reticle').classList.toggle('impact',!!s.hit_id&&s.tick-s.fired<5);
  $('alarm').textContent=!s.hp||s.finished?'':s.molten?'MOLTEN METAL · MOVE':warn?'TARGET LOCK · STRAFE':s.jammed?'COOLING':'';
  $('feedback').textContent=!s.hp||s.finished?'':ready?'E / USE / A  ·  '+(near===3?'POUR':'PRIME'):
    s.aim===5&&escort.hp?'SHIELDED':s.aim?name+'   '+s.bots[s.aim-1].hp+' / '+sim.layout[3][s.aim-1][2]:
@@ -99,7 +101,7 @@ async function boot(){
  const world=await createWorks($('view'),sim.layout);
  if(new URLSearchParams(location.search).has('selftest')){
    const bytes=await (await fetch('./foundry.bin')).arrayBuffer();
-   const frames=[0,330,965,1306,1420,1695];
+   const frames=[0,330,965,1306,1382,1695];
    const pick=new URLSearchParams(location.search).get('frame');
    $('menu').hidden=true;$('hud').hidden=false;
    const out=sim.replay(bytes,(i,host)=>{

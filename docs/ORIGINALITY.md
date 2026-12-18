@@ -43,3 +43,9 @@ This is a practical project policy, not a legal opinion.
 | examples/jsm/utils/BufferGeometryUtils.js | cc3e4ef8ea6f15c52e7cf132b7292632f6dcad10 |
 | examples/jsm/objects/Reflector.js | a175403048733a85775aee0b385ce0a712ea5219 |
 | LICENSE | d33709fbf00f10b928bae20baf72a5c6da92d03a |
+
+## PHASEONE-003 intake · 18 December 2026
+
+- QSOL-IMC / Codex created the induction driver, armoured tender and pouring runner for this mission. The Blender Python source in `scripts/art/foundry.py` builds the meshes from primitives in an empty scene. The Warden reuses the tender with additional armour in the renderer. Original source and generated geometry are distributed under Apache-2.0.
+- `assets/foundry.glb` contains 17,088 triangles and no external assets. Two Blender 4.3.2 background exports produced SHA-256 `e13f9a83e4bb02b34674661577fff63c5dae3ef76712c1ecf26c32475c5950f0`. Blender itself is not bundled.
+- Original procedural steel panels, industrial structures, type treatments using local system fonts, molten flow, lighting, particles and Web Audio synthesis ship under Apache-2.0. The bundled Three.js r169 sources and MIT notice listed above remain unchanged.

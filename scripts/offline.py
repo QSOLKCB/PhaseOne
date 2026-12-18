@@ -18,7 +18,7 @@ def data(mime, raw):
 def pack(name='Breakwater', entry='index.html', script='station.js', model='tide.glb'):
     output=ROOT/'build'/('PhaseOne-The-'+name+'.html')
     modules={'three':data('text/javascript',(DIST/'vendor/three.module.min.js').read_bytes())}
-    resources={name:data(mime,(DIST/name).read_bytes()) for name,mime in [
+    resources={path:data(mime,(DIST/path).read_bytes()) for path,mime in [
         ('phaseone.wasm','application/wasm'),(name.lower()+'.bin','application/octet-stream'),
         (model,'model/gltf-binary')]}
 

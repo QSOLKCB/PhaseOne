@@ -128,7 +128,7 @@ def foundry(url):
                    "e.name.startsWith('data:')||e.name.startsWith('blob:')")+")")
         receipt[name]=report
     receipt["pour"]=capture("pour")
-    for tick in [330,1306]:
+    for tick in [330,1306,1382]:
         request("/url",{"url":path+"?selftest&frame="+str(tick)})
         wait_for("document.getElementById('test-report')?.textContent")
         assert json.loads(js("return document.getElementById('test-report').textContent"))["status"]=="PASS"

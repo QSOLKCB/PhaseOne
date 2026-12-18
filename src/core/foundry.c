@@ -69,6 +69,10 @@ static int body(unsigned i,int32_t dx,int32_t dz){
   return (int64_t)dx*dx+(int64_t)dz*dz<(int64_t)radius*radius;
 }
 static int solid(int32_t x,int32_t z){
+  /* Keep the camera in front of the console fascia. */
+  for(unsigned i=0;i<COUNT(stations);i++)
+    if(abs32(x-stations[i][0])<(i==2?1560:1000)&&
+       abs32(z-stations[i][1])<(i==2?1000:1560))return 1;
   for(unsigned i=0;i<GUARDS;i++)
     if(s.bot[i].hp&&body(i,s.bot[i].x-x,s.bot[i].z-z))return 1;
   for(uint32_t i=0;i<wall_count();i++){
@@ -113,6 +117,9 @@ static void position(unsigned i){
   if(m->charge||!m->hp)return;
   int32_t t=(int32_t)(s.tick%360);
   int32_t offset=(90-abs32((t+90)%360-180))*rail[i][3]/90;
+  /* Counter-traverse the Warden so its escort does not mask it for
+   * an entire sweep when viewed through the blast door. */
+  if(i==WARDEN)offset=-offset;
   int32_t x=rail[i][0]+((i==1||i==2)?0:offset);
   int32_t z=rail[i][1]+((i==1||i==2)?offset:0);
   if(s.tick){
@@ -189,7 +196,7 @@ static void attack(unsigned i){
   }
   if(i==WARDEN&&s.bot[ESCORT].hp)return;
   uint32_t period=i==WARDEN?130u:180u;
-  if(s.tick%period==65u && within(m->x,m->z,13800)&&clear(m->x,m->z)){
+  if(s.tick%period==65u && within(m->x,m->z,i==WARDEN?18000:13800)&&clear(m->x,m->z)){
     m->charge=i==WARDEN?48:60;
     m->lock_x=s.x;m->lock_z=s.z;
   }

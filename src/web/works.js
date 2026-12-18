@@ -101,17 +101,61 @@ export async function createWorks(canvas,layout){
  add(new T.DirectionalLight(0xaadcff,2.35),-1,2,1,hands);
  add(new T.DirectionalLight(0xff7925,2.5),1,1,-1,hands);
  const flare=mesh(new T.IcosahedronGeometry(.1,1),core,0,0,-.966,gun);
- let lastShot=0,prevX=0,prevZ=0,bob=0;
+ // A dedicated ladle feeds the mould when the casting interlock releases.
+ const cast=add(new T.Group(),0,0,-24);
+ const ladle=add(asset('Runner'),0,4.81,0,cast);
+ const column=mesh(new T.CylinderGeometry(.22,.42,1,20),core,0,2,0,cast);
+ const mould=mesh(new T.CylinderGeometry(1.68,1.29,.72,24),steel,0,.36,0,cast);
+ mould.castShadow=true;
+ const bath=mesh(new T.CylinderGeometry(1.49,1.49,.09,32),core,0,.74,0,cast);
+ for(let i=0;i<16;i++){
+   const a=i*Math.PI/8;
+   part(cast,black,1.52*Math.sin(a),.45,1.52*Math.cos(a),.3,.91,.21).rotation.y=a;
+ }
+ for(const side of [-1,1])part(cast,steel,side*.79,7.27,0,.14,1.71,.14);
+ const fragments=add(new T.InstancedMesh(new T.BoxGeometry(.093,.051,.18),fire,48));
+ fragments.frustumCulled=false;
+ const chip=new T.Object3D();
+ let lastShot=0,prevX=0,prevZ=0,bob=0,burst=null;
+ function debris(s){
+   if(s.shots<lastShot||!s.tick)burst=null;
+   s.bots.forEach((b,i)=>{
+     if(!b.hp&&previousHealth[i])burst={x:b.x*.001,z:b.z*.001,tick:s.tick};
+     previousHealth[i]=b.hp;
+   });
+   const age=burst?(s.tick-burst.tick)/60:2;
+   fragments.visible=age>=0&&age<.96&&!s.finished;
+   if(!fragments.visible)return;
+   for(let i=0;i<fragments.count;i++){
+     const a=i*2.39996,r=(age+.09)*(1+i%5);
+     chip.position.set(burst.x+Math.cos(a)*r,1.65+age*((i%11)-4-8*age),burst.z+Math.sin(a)*r);
+     chip.rotation.set(age*8,a+age*6,a);
+     chip.scale.setScalar(1-age);chip.updateMatrix();fragments.setMatrixAt(i,chip.matrix);
+   }
+   fragments.instanceMatrix.needsUpdate=true;
+ }
+ const previousHealth=[];
+
  function draw(s,{time:t,menu=false,focus=false,scale=1,flashes=false}){
    clock.value=t;
    const w=Math.max(1,Math.floor(canvas.clientWidth*scale)),h=Math.max(1,Math.floor(canvas.clientHeight*scale));
    if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false);
    eye.aspect=camera.aspect=w/h;
-   camera.fov=menu?49:focus?45:71;camera.updateProjectionMatrix();eye.updateProjectionMatrix();
+   camera.fov=menu?51:s.finished?58:focus?45:71;camera.updateProjectionMatrix();eye.updateProjectionMatrix();
    const x=s.x*.001,z=s.z*.001;
-   if(menu){
-     camera.position.set(-1.16+.18*Math.sin(t*.22),1.04,1.14);
-     camera.lookAt(-1.37,1.88,-2.2);
+   cast.visible=!!s.finished;
+   if(s.finished){
+     camera.position.set(.98*Math.cos(t*.26),2.53+.28*Math.sin(t*.51),-17.51);
+     camera.lookAt(0,2.49,-24);
+     ladle.position.y=4.84+.11*Math.sin(t*1.78);
+     column.scale.y=ladle.position.y-1.87;
+     column.position.y=.72+column.scale.y*.5;
+     column.scale.x=column.scale.z=1+.13*Math.sin(t*13);
+     bath.scale.y=1.5+.42*Math.sin(t*7);
+     pulse.position.set(0,1.45,-23.7);pulse.intensity=81+7*Math.sin(t*8);
+   }else if(menu){
+     camera.position.set(-1.26+.14*Math.sin(t*.22),1.02,1.45);
+     camera.lookAt(-1.36,1.82,-2.2);
    }else{
      camera.position.set(x,1.65,z);camera.rotation.order='YXZ';
      camera.rotation.set(s.pitch*Math.PI/1800,-s.yaw*Math.PI/1800,0);
@@ -132,14 +176,17 @@ export async function createWorks(canvas,layout){
    face.position.set(cx,2.96,cz-8.55);
    if(cx)face.position.set(cx*1.26,2.3,0);
    const recoil=s.shots?Math.max(0,1-(s.tick-s.fired)/8):0;
-   pulse.position.copy(camera.position);pulse.intensity=flashes?recoil*21:0;
-   finish(w,h,fires[0].position);
-   if(!menu){
+   if(!s.finished){
+     pulse.position.copy(camera.position);pulse.intensity=flashes?recoil*21:0;
+   }
+   debris(s);
+   finish(w,h,s.finished?pulse.position:fires[0].position);
+   if(!menu&&!s.finished){
      if(s.shots<lastShot||!s.tick)bob=0;
      else bob+=Math.min(.84,Math.hypot(x-prevX,z-prevZ)*2.12);
      prevX=x;prevZ=z;lastShot=s.shots;
      gun.position.set(focus?0:Math.min(.249,.208*eye.aspect)+.008*Math.sin(bob),
-       (focus?-.167:-.241)+Math.cos(bob*2)*.005,-.076+recoil*.064);
+       (focus?-.172:-.264)+Math.cos(bob*2)*.005,-.076+recoil*.064);
      gun.rotation.set((focus?0:.065)+recoil*.046,focus?0:.13,focus?0:-.045);
      flare.visible=flashes&&recoil>.65;
      renderer.clearDepth();renderer.render(hands,eye);

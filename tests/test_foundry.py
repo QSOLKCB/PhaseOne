@@ -1,0 +1,121 @@
+"""Black-box checks of the C99 mission, including both routes and LOS."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import hashlib
+import json
+import struct
+import subprocess
+import sys
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'scripts'))
+from trace_encode import encode
+
+
+def action(flags=0, yaw=0, pitch=0, count=1):
+    return struct.pack('<Bhhxxx',flags,yaw,pitch)*count
+
+
+class Foundry(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp=TemporaryDirectory()
+        cls.dir=Path(cls.temp.name)
+        subprocess.run(['cc','-std=c99','-Wall','-Wextra','-Werror','-pedantic',
+                        '-DFOUNDRY','src/core/foundry.c','src/native/breakwater.c',
+                        '-o',cls.dir/'replay'],cwd=ROOT,check=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def run_trace(self, records, reject=False):
+        path,out=self.dir/'trace',self.dir/'out'
+        path.write_bytes(b'FDT1'+struct.pack('<I',len(records)//8)+records)
+        result=subprocess.run([self.dir/'replay',path,out],capture_output=True)
+        if reject:
+            self.assertNotEqual(result.returncode,0)
+            return
+        self.assertEqual(result.returncode,0,result.stderr)
+        return list(struct.iter_unpack('<4s51i',out.read_bytes()))
+
+    def test_pour_and_reversed_order(self):
+        route=encode(ROOT/'tests/traces/foundry.json')[8:]
+        states=self.run_trace(route)
+        self.assertEqual(len(states),1696)
+        self.assertEqual(hashlib.sha256((self.dir/'out').read_bytes()).hexdigest(),
+                         '3e665451181027644e2e6904b1da8d8d1d9666ddcf5998e1a0f67d2233a144c1')
+        mirror=b''.join(action(8 if flags==4 else flags,-yaw,pitch)
+                        for flags,yaw,pitch in struct.iter_unpack('<Bhhxxx',route[:1196*8]))
+        reverse=self.run_trace(mirror+route[1196*8:]+action(17,count=100))
+        for stream,first in [(states,1),(reverse,2)]:
+            self.assertEqual(stream[368][7],first)
+            self.assertEqual(stream[943][7],3)
+            self.assertEqual(stream[1002][16],59)
+            self.assertEqual(stream[1003][16],60)
+            self.assertEqual(stream[1695][15],1695)
+            self.assertEqual(stream[1695][24::6],(0,)*5)
+            self.assertEqual(stream[-1],stream[1695])
+
+    def test_attack_and_dodge(self):
+        states=self.run_trace(action(count=1400))
+        self.assertEqual(states[65][25],60)
+        self.assertEqual(states[124][6],100)
+        self.assertEqual(states[125][6],84)
+        self.assertEqual(states[-1][6],0)
+        self.assertEqual(states[-1],states[-2])
+        dodge=self.run_trace(action(count=65)+action(8,count=16)+action(count=44))
+        self.assertEqual(dodge[-1][6],100)
+        self.assertEqual(dodge[-1][25],0)
+
+    def test_warden_covers_the_threshold(self):
+        route=encode(ROOT/'tests/traces/foundry.json')[8:]
+        still=self.run_trace(route[:1369*8]+action(count=44))
+        self.assertEqual(still[1365][49],48)
+        self.assertEqual((still[1413][6],still[1413][17]),(74,5))
+        dodge=self.run_trace(route[:1413*8])
+        self.assertEqual((dodge[1413][6],dodge[1413][2]),(100,2000))
+
+    def test_heat_and_slag(self):
+        states=self.run_trace(action(16,pitch=100,count=71)+action(count=89))
+        self.assertEqual(states[71][8:11],(1000,1,8))
+        self.assertEqual(states[-1][9],0)
+        states=self.run_trace(action(8,count=49)+action(count=310))
+        self.assertEqual(states[47][21],0)
+        self.assertEqual(states[48][21],1)
+        self.assertEqual(states[48][6],88)
+        self.assertEqual(states[-1][6],0)
+        self.assertEqual(states[-1][17],6)
+
+    def test_cover_and_interlocks(self):
+        # In range and aligned, but the south-east column blocks the core.
+        s=self.run_trace(action(8,count=45)+action(16,yaw=-216))[-1]
+        self.assertEqual(s[24],3)
+        self.assertEqual(s[18],0)
+        prefix=action(17,count=21)+action(1,count=160)
+        s=self.run_trace(prefix+action(16|1,count=60)+action(65))[-1]
+        self.assertEqual(s[3],-9750)
+        self.assertEqual(s[42],4)
+        self.assertEqual(s[7],0)
+        # Clear only the wing. The live hall unit must deny access.
+        route=encode(ROOT/'tests/traces/foundry.json')[8:]
+        s=self.run_trace(action(1,count=21)+route[21*8:368*8])[-1]
+        self.assertEqual((s[7],s[12],s[19]),(0,6,1))
+        # Aim past the escort to test the Warden's shield.
+        s=self.run_trace(route[:1306*8]+action(16))[-1]
+        self.assertEqual((s[18],s[12],s[48]),(5,3,10))
+
+    def test_invalid(self):
+        for raw in (action(128),action(yaw=-301),action(pitch=301),bytes(7)+b'X',bytes(9)):
+            self.run_trace(raw,reject=True)
+
+    def test_equipment(self):
+        data=(ROOT/'assets/foundry.glb').read_bytes()
+        magic,version,length,size,kind=struct.unpack_from('<4sIII4s',data)
+        self.assertEqual((magic,version,length,kind),(b'glTF',2,len(data),b'JSON'))
+        doc=json.loads(data[20:20+size])
+        self.assertEqual({'Driver','Tender','Runner'},{n['name'] for n in doc['nodes']})
+        self.assertFalse(doc.get('images') or any('uri' in b for b in doc['buffers']))
+        self.assertLess(sum(doc['accessors'][p['indices']]['count']//3
+                            for m in doc['meshes'] for p in m['primitives']),18000)

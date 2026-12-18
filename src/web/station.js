@@ -1,11 +1,11 @@
 // Copyright 2026 QSOL-IMC. Apache-2.0.
+import {play,fail} from './host.js';
 import {bind} from './mission.mjs';
 import {createBreakwater} from './breakwater.js';
 import {soundscape} from './sound.js';
 const $=id=>document.getElementById(id);
 const canvas=$('view'),audio=soundscape();
 const args=new URLSearchParams(location.search);
-import {play,fail} from './host.js';
 let sim,world;
 const names=['','MOVE WITHIN 5 M','LINE OF SIGHT BLOCKED','SHUTTER CLOSED','LINK ACCEPTED','LINK INACTIVE'];
 const brief=[

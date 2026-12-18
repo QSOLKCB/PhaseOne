@@ -20,6 +20,13 @@ h1{color:#fff7e6;font-size:clamp(48px,8.5vw,145px);line-height:.86}
 #hud.hit{box-shadow:inset 0 0 12vw #ff270690}
 #end{pointer-events:auto;cursor:pointer;z-index:2}
 #meter{background:var(--gold)}
+#slot{background:#090e18d9}
+#slot::before{content:"";position:absolute;bottom:12px;height:3px;left:17px;right:17px;background:#ffffff38}
+#hud.done :is(#life,#reticle,#slot,#touch,aside,section){display:none}
+#hud.done #end{bottom:9%;top:auto;background:#090d17ed}
+#hud.done #end b{font-size:clamp(22px,3.1vw,48px);color:#fff4dc}
+#hud.done #stats{margin:4px 0;color:var(--gold)}
+#reticle.impact{outline:3px solid white;outline-offset:13px}
 @media(max-width:700px),(max-height:520px){
  #life{bottom:1%;right:40%;padding:2px 7px}#hp{font-size:14px}#alarm{bottom:18%;padding:4px}
  #scope{width:90px}#end{top:44%}#feedback{top:55%}
@@ -49,14 +56,14 @@ h1{color:#fff7e6;font-size:clamp(48px,8.5vw,145px);line-height:.86}
     <div id="notice" role="status"></div>
   </main>
   <footer><span id="keys">WASD move · Mouse look · LMB fire · RMB focus · E use · R restart · Esc pause</span>
-    <nav><a href="./index.html">002 / THE FOUNDRY ↗</a></nav></footer>
+    <nav><a href="./index.html">002 / THE BREAKWATER ↗</a></nav></footer>
 </div>
 <div id="hud" hidden>
   <section><div id="step"></div><strong id="objective"></strong><div id="hint"></div></section>
   <aside><canvas id="scope" width="264" height="200" aria-label="North-up foundry map"></canvas><div id="time"></div></aside>
   <div id="life"><b id="hp"></b> &nbsp; HULL</div><div id="alarm"></div>
   <div id="reticle"></div><div id="feedback"></div>
-  <div id="slot">F–03 &nbsp; / &nbsp; RIVET DRIVER <div id="meter"></div></div>
+  <div id="slot">F–03 &nbsp; / &nbsp; RIVET DRIVER &nbsp; · &nbsp; HEAT <div id="meter"></div></div>
   <div id="end" hidden><b>POUR COMPLETE</b><div id="stats"></div><small>R / Y to restart · Touch the panel to retry</small></div>
   <div id="touch" hidden>
     <button id="pause">Ⅱ</button><div id="pad"><i></i></div>
