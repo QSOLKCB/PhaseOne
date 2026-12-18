@@ -144,6 +144,15 @@ def foundry(url):
                    "e.name.startsWith('data:')||e.name.startsWith('blob:')")+")")
         receipt[name]=report
     receipt["pour"]=capture("pour")
+    # Inspect the stream connection at the lower-resolution setting too.
+    request("/url",{"url":path+"?selftest&frame=1695&eco"})
+    wait_for("document.getElementById('test-report')?.textContent")
+    report=json.loads(js("return document.getElementById('test-report').textContent"))
+    assert report=={"status":"PASS","frames":1,"sha256":digest},report
+    w,h,width,height=js("const c=document.getElementById('view');"
+                        "return [c.clientWidth,c.clientHeight,c.width,c.height]")
+    assert (width,height)==(int(w*.65),int(h*.65))
+    receipt["pour_eco"]={"size":[width,height],"sha256":capture("pour-eco")}
     for tick in [330,1306,1382]:
         request("/url",{"url":path+"?selftest&frame="+str(tick)})
         wait_for("document.getElementById('test-report')?.textContent")
