@@ -110,12 +110,16 @@ function controls(){
  $('pause').onclick=pause;
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerdown=e=>{
-   if(!active)return;
-   if(touched){look=e;canvas.setPointerCapture(e.pointerId);return}
+   if(active&&touched){look=e;canvas.setPointerCapture(e.pointerId)}
+ };
+ // Pointer events only transition on the first down and final up.
+ // Track individual mouse buttons so focus + fire works in either order.
+ canvas.onmousedown=e=>{
+   if(!active||touched)return;
    if(e.button===0)fire=true;
    if(e.button===2)focus=true;
  };
- window.addEventListener('pointerup',e=>{
+ window.addEventListener('mouseup',e=>{
    if(e.button===2)focus=false;
  });
  canvas.onmousemove=e=>{if(active&&!touched){dx+=e.movementX;dy+=e.movementY}};

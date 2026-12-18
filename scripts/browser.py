@@ -67,6 +67,17 @@ def test(url):
     receipt["pointer_lock"]="granted" if locked else "fallback"
     if locked:
         receipt["locked_frame"]=capture("locked")
+        request("/actions",{"actions":[{"type":"pointer","id":"mouse",
+                "parameters":{"pointerType":"mouse"},"actions":[
+                {"type":"pointerDown","button":2},
+                {"type":"pause","duration":180},
+                {"type":"pointerDown","button":0},
+                {"type":"pointerUp","button":0},
+                {"type":"pointerUp","button":2}]}]})
+        wait_for("document.querySelector('#objective').textContent==='Link both side relays'")
+        receipt["focused_pulse"]="PASS"
+        js("document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}))")
+        wait_for("document.querySelector('#objective').textContent==='Wake the tide engine'")
         js("document.exitPointerLock()")
     else:
         js("document.querySelector('#pause').click()")
