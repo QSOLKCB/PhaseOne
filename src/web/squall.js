@@ -45,7 +45,7 @@ export function squall(scene,{mesh,add,rand,dark,led,box,glow}){
  const water=new Reflector(new T.PlaneGeometry(130,130,196,196),{textureWidth:720,textureHeight:420,multisample:0,clipBias:.002});
  water.position.y=-1.65;
  water.getRenderTarget().texture.type=T.UnsignedByteType;
- scene.add(water);water.rotation.x=-pi/2;
+ scene.add(water);water.rotation.x=-Math.PI/2;
  const wm=water.material;
  wm.uniforms.t=air.t;
  wm.vertexShader='uniform float t; varying vec2 sea; varying float crest;'+
