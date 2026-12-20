@@ -38,7 +38,11 @@ jobs:
       - name: Browser input reset regression
         if: success()
         run: node --test tests/input-reset.test.mjs
-      - name: Verify all three missions under the Pages path in Chrome
+      - name: Replay Level-Edit exports through native and Wasm Relay Lab
+        env:
+          PHASEONE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/relay-test.mjs
+      - name: Verify missions and translated levels in Chrome
         run: python3 scripts/browser.py
       - name: Archive source-pinned evidence (success or failure)
         if: always()
@@ -47,6 +51,11 @@ jobs:
           name: phaseone-native-wasm-evidence
           path: |
             build/evidence.json
+            build/relay.json
+            build/relay-*.states
+            build/relay-*.bin
+            build/PhaseOne-Relay-Lab.html
+            dist/relay.wasm
             build/bw-*.states
             build/browser.json
             build/foundry-browser.json

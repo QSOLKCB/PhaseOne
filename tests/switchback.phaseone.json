@@ -1,0 +1,64 @@
+{
+  "format": "phaseone/1",
+  "name": "The Switchback",
+  "rows": [
+    "#################",
+    "#a....#...#....b#",
+    "#.....#...A.....#",
+    "#.....#...#.....#",
+    "###.###...###.###",
+    "###.###.S.###B###",
+    "#.....#...#.....#",
+    "#.....#...#.~~..#",
+    "#.......~.#.....#",
+    "#.....#...#....E#",
+    "#################"
+  ],
+  "rooms": [
+    [
+      1,
+      1,
+      5,
+      3,
+      "Relay A"
+    ],
+    [
+      1,
+      6,
+      5,
+      4,
+      "Lower bend"
+    ],
+    [
+      7,
+      1,
+      3,
+      9,
+      "Spine"
+    ],
+    [
+      11,
+      1,
+      5,
+      3,
+      "Relay B"
+    ],
+    [
+      11,
+      6,
+      5,
+      4,
+      "Outfall"
+    ]
+  ],
+  "cellMM": 2000,
+  "clearanceMM": 250,
+  "spawn": [
+    17000,
+    11000,
+    "S"
+  ],
+  "route": "SSWSWWNNWWNNNNNWWEESSSSSEESSEENNNNNNEEEENEEEESSWWSSSEESSS",
+  "edges": "ffb7dafdcef55ffee6eeff55fecdfad777777ffaf6eeecd9bf55becdd",
+  "events": "................a.....................A.....b.....B.....E"
+}

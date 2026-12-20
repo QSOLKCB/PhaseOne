@@ -10,6 +10,8 @@
 
 [**The Breakwater**](https://qsolkcb.github.io/PhaseOne/) · [**The Foundry**](https://qsolkcb.github.io/PhaseOne/foundry.html) · [**Training Chamber**](https://qsolkcb.github.io/PhaseOne/chamber.html)
 
+[**Relay Lab**](https://qsolkcb.github.io/PhaseOne/relay.html) · Walk [Level-Edit](https://qsolkcb.github.io/Level-Edit/) maps and verify the checked route in the C99 simulation. [Controls and offline handoff](docs/RELAY-LAB.md)
+
 Open any mission in a WebGL 2 browser. The menu links let you switch missions. GitHub Actions publishes the tested `dist/` folder after a successful push to `main`. Pull requests run the same browser checks under `/PhaseOne/` without publishing.
 
 > **Write the C99 simulation once. Run it natively. Compile to WebAssembly. Render using WebGL 2.**
