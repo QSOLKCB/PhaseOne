@@ -51,8 +51,11 @@ def pack(name='Breakwater', entry='index.html', script='station.js', model='tide
                       json.dumps({"imports":modules},sort_keys=True))
     page=page.replace('<script type="module" src="./'+script+'"></script>',
                       '<script type="module">'+main+'</script>')
-    page=page.replace('<a href="./index.html">Station ↗</a>', '')
-    page=re.sub(r'<nav>.*?</nav>', '<span>OFFLINE EDITION</span>', page)
+    if name=='Relay-Lab':
+        # Relay navigation also contains local import controls.
+        page=page.replace('<a href="./index.html">Station ↗</a>', '')
+    else:
+        page=re.sub(r'<nav>.*?</nav>', '<span>OFFLINE EDITION</span>', page)
     for leftover in ['src="./','href="./',"fetch('./","loadAsync('./","from './"]:
         if leftover in page:
             raise ValueError('Unpacked dependency '+leftover)

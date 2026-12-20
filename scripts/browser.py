@@ -216,6 +216,10 @@ def relay(url):
     wait_for("document.querySelector('#result').textContent.includes('76 steps')")
     assert js("return performance.getEntriesByType('resource').every(e=>!e.name.startsWith('http'))")
     capture('relay-offline')
+    request('/url',{'url':(BUILD/'PhaseOne-Relay-Lab.html').resolve().as_uri()+'#'+link(small).split('#')[1]})
+    wait_for("document.querySelector('#name').textContent==='Lab Δ'")
+    js("document.getElementById('example').click()")
+    wait_for("document.querySelector('#result').textContent.includes('76 steps')")
     print('Relay Lab verified Pages, file picker, fragment, manual exit, replay and standalone')
 
 
