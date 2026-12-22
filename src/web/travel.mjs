@@ -60,7 +60,7 @@ function review(game,update){
     preview();
   };
   scrub.oninput=preview;
-  stage.selectedIndex=game.report.journey.legs.length-1;
+  stage.selectedIndex=proof.stageIndex;
   stage.onchange();
   $('takeOver').onclick=()=>{
     proof.takeOver(stage.selectedIndex,Number(scrub.value));

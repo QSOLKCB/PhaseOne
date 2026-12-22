@@ -117,6 +117,8 @@ async function createCampaign(module,world,kit,initial,proof){
   enter(initial);
   const recording=proof&&{
     stages:proof.stages,finish:proof.win.combat,
+    // The proof visits each listed stage once. A player can take return links.
+    get stageIndex(){return world.levels.findIndex(l=>l.id===report.level);},
     preview:(i,t)=>proof.checkpoint(i,t),
     takeOver(i,t){
       const next=proof.checkpoint(i,t);

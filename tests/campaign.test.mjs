@@ -185,3 +185,28 @@ test('Ember Line accepts every live takeover and preserves a separate winning pr
   assert.throws(()=>r.takeOver(0,1.5));
   assert.throws(()=>r.takeOver(3,0));
 });
+
+test('the recording selector follows the level through return links, even on a fourth visit',async()=>{
+  const {openExpedition}=await import('../src/web/campaign.mjs');
+  const {WorldBuilder}=await import('../src/web/level-edit.mjs');
+  const source=JSON.parse(readFileSync('src/web/ember.expedition.json'));
+  source.world.links.push({from:'bay2',to:'bay1',requires:[]});
+  source.journey.base=(await WorldBuilder.prepare(source.world)).base;
+  const game=await openExpedition(wasm,source);
+  const walk=()=>{
+    for(const step of game.report.route){
+      const angle='NESW'.indexOf(step)*900;
+      for(let i=0;i<40;i++)game.move(1,0,angle-game.state().yaw);
+    }
+    assert(game.report.atExit);
+  };
+  game.recording.takeOver(1,game.recording.stages[1].count-1);
+  walk();
+  game.travel('bay1');
+  assert.equal(game.recording.stageIndex,0);
+  walk();
+  game.travel('bay2');
+  assert.equal(game.report.journey.legs.length,4);
+  assert.equal(game.recording.stageIndex,1);
+  assert.equal(game.recording.preview(game.recording.stageIndex,0).level,'bay2');
+});
