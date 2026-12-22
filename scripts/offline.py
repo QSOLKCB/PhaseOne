@@ -17,10 +17,14 @@ def data(mime, raw):
 
 def pack(name='Breakwater', entry='index.html', script='station.js', model='tide.glb'):
     output=ROOT/'build'/('PhaseOne-The-'+name+'.html')
+    if name=='Relay-Lab':
+        output=ROOT/'build'/'PhaseOne-Relay-Lab.html'
     modules={'three':data('text/javascript',(DIST/'vendor/three.module.min.js').read_bytes())}
-    resources={path:data(mime,(DIST/path).read_bytes()) for path,mime in [
+    resources={path:data(mime,(DIST/path).read_bytes()) for path,mime in (
+        [('relay.wasm','application/wasm'),('cinder.phaseone.json','application/json')]
+        if name=='Relay-Lab' else [
         ('phaseone.wasm','application/wasm'),(name.lower()+'.bin','application/octet-stream'),
-        (model,'model/gltf-binary')]}
+        (model,'model/gltf-binary')])}
 
     def module(path):
         # The static ES modules in this build only use named relative imports.
@@ -47,7 +51,11 @@ def pack(name='Breakwater', entry='index.html', script='station.js', model='tide
                       json.dumps({"imports":modules},sort_keys=True))
     page=page.replace('<script type="module" src="./'+script+'"></script>',
                       '<script type="module">'+main+'</script>')
-    page=re.sub(r'<nav>.*?</nav>', '<span>OFFLINE EDITION</span>', page)
+    if name=='Relay-Lab':
+        # Relay navigation also contains local import controls.
+        page=page.replace('<a href="./index.html">Station ↗</a>', '')
+    else:
+        page=re.sub(r'<nav>.*?</nav>', '<span>OFFLINE EDITION</span>', page)
     for leftover in ['src="./','href="./',"fetch('./","loadAsync('./","from './"]:
         if leftover in page:
             raise ValueError('Unpacked dependency '+leftover)
@@ -60,3 +68,4 @@ def pack(name='Breakwater', entry='index.html', script='station.js', model='tide
 if __name__=='__main__':
     pack()
     pack("Foundry","foundry.html","forge.js","foundry.glb")
+    pack("Relay-Lab","relay.html","lab.js",None)

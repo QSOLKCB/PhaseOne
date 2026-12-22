@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay Lab · PhaseOne</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a111c;color:#edf7ff;font:14px system-ui,sans-serif;--edge:clamp(12px,3vw,42px);--gold:#ffb364;--mint:#6ff4db}
+#view{width:100%;height:100%;position:fixed;inset:0;touch-action:none;cursor:crosshair}
+header,aside,footer,#notice,#pad{position:fixed}
+header,aside,footer{background:#06121ee8;border:1px solid #86d3f539;backdrop-filter:blur(10px);padding:16px}
+header{top:var(--edge);left:var(--edge);border-left:3px solid var(--gold);max-width:min(48vw,480px);pointer-events:none}
+strong,#result,#place,#keys,#stats,button,#notice{font:600 12px/1.5 ui-monospace,monospace}
+strong{letter-spacing:2px;color:var(--gold)}
+h1{font-size:clamp(17px,2vw,29px);letter-spacing:-.04em;line-height:1.1;margin:6px 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#place,#keys{color:#b7ccdc;font-weight:400;overflow-wrap:anywhere}
+#result{color:var(--mint);margin-top:9px}
+aside{top:var(--edge);right:var(--edge);width:clamp(145px,20vw,265px);pointer-events:none}
+#map{display:block;width:100%;max-height:31vh;object-fit:contain}
+#stats{margin-top:8px;display:flex;justify-content:space-between;gap:7px}
+#stats span:first-child{color:var(--gold)}#stats span:nth-child(2){color:#75e0ff}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;bottom:var(--edge);left:var(--edge);right:var(--edge);flex-wrap:wrap}
+nav,#actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,nav a{cursor:pointer;background:#182d3d;color:inherit;border:1px solid #99cee351;padding:10px 14px;border-radius:4px;text-decoration:none}
+button:hover,nav a:hover{border-color:white;background:#305066}
+button:disabled{opacity:.45;cursor:default}
+#run{background:var(--gold);color:#191e26}
+#trail[aria-pressed=true]{color:var(--mint)}
+#sight{position:fixed;top:50%;left:50%;width:6px;height:6px;background:white;border-radius:50%;box-shadow:0 0 0 6px #14273677;transform:translate(-50%,-50%);pointer-events:none}
+#notice{left:50%;top:53%;transform:translateX(-50%);padding:16px;background:#091621ee;border-top:2px solid var(--gold);max-width:90vw;overflow-wrap:anywhere}
+#pad{display:none;right:var(--edge);bottom:112px;grid-template-columns:repeat(3,45px);gap:5px}
+#pad button{touch-action:none;user-select:none;height:45px}
+@media(pointer:coarse){#pad{display:grid}#keys{display:none}}
+@media(max-width:960px){#keys{display:none}}
+@media(max-width:650px),(max-height:520px){
+header,aside,footer{padding:9px}
+header{max-width:51vw}
+strong,#result,#place,#stats,button,nav a{font-size:10px;letter-spacing:0}
+aside{width:38vw;max-width:175px}
+button,nav a{padding:8px 6px}
+footer,#actions,nav{gap:5px}
+#map{max-height:21vh}
+#stats{gap:3px}
+#pad{bottom:110px}
+}
+@media(max-height:520px){#pad{bottom:69px}#result{margin-top:2px}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Relay Lab, drag to look"></canvas>
+<header><strong>PHASEONE &nbsp; / &nbsp; RELAY LAB</strong>
+<h1 id="name">Loading level…</h1>
+<div id="place"></div><div id="result" role="status"></div></header>
+<aside><canvas id="map" aria-label="Level map, north up"></canvas><div id="stats"></div></aside>
+<div id="sight"></div>
+<div id="notice" role="alert" hidden></div>
+<div id="pad">
+  <button data-key="ArrowLeft" aria-label="Turn left">↶</button><button data-key="KeyW" aria-label="Forward">↑</button><button data-key="ArrowRight" aria-label="Turn right">↷</button>
+  <button data-key="KeyA" aria-label="Left">←</button><button data-key="KeyS" aria-label="Back">↓</button><button data-key="KeyD" aria-label="Right">→</button>
+</div>
+<footer>
+<div id="actions">
+  <button id="run" disabled>▶ Run route</button><button id="reset" disabled>Reset</button>
+  <button id="trail" aria-pressed="true">Guide</button>
+</div>
+<div id="keys">WASD move · Drag or ← → look · R reset · Esc stop</div>
+<nav><button id="open" disabled>Open level</button><button id="example" disabled>Cinder</button><a href="./index.html">Station ↗</a></nav>
+<input id="file" type="file" accept=".json,application/json" hidden>
+</footer>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>

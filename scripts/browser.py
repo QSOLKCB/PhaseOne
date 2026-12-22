@@ -72,7 +72,7 @@ def test(url):
     request("/url",{"url":url})
     wait_for("document.querySelector('#start')?.disabled === false")
     assert js("return Array.from(document.querySelectorAll('nav a'),a=>a.href)")==[
-        url+"chamber.html",url+"foundry.html"]
+        url+"chamber.html",url+"foundry.html",url+"relay.html"]
     receipt["menu"]=capture("menu")
     # A trusted WebDriver click exercises the normal entry gesture.
     start=request("/element",{"using":"css selector","value":"#start"})
@@ -188,6 +188,41 @@ def foundry(url):
     (BUILD/"foundry-browser.json").write_text(json.dumps(receipt,indent=2)+"\n")
 
 
+def relay(url):
+    def link(source):
+        raw=json.dumps(source,ensure_ascii=False,separators=(',',':')).encode()
+        return url+'relay.html#le='+base64.b64encode(raw).decode()
+
+    request('/url',{'url':url+'relay.html'})
+    wait_for("document.querySelector('#result').textContent.includes('76 steps')")
+    capture('relay-cinder')
+    file_id=next(iter(request('/element',{'using':'css selector','value':'#file'}).values()))
+    request('/element/'+file_id+'/value',{'text':str(Path('tests/switchback.phaseone.json').resolve())})
+    wait_for("document.querySelector('#result').textContent.includes('57 steps')")
+    capture('relay-switchback')
+    small=dict(format='phaseone/1',name='Lab Δ',rooms=[],rows=['#####','#S.E#','#####'],
+               cellMM=2000,clearanceMM=250,spawn=[3000,3000,'E'],route='EE',edges='2a',events='.E')
+    request('/url',{'url':link(small)})
+    wait_for("document.querySelector('#name').textContent==='Lab Δ'")
+    js("document.getElementById('run').click()")
+    wait_for("document.querySelector('#notice').textContent.includes('ROUTE COMPLETE')")
+    js("document.getElementById('reset').click(); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))")
+    wait_for("document.querySelector('#notice').textContent.includes('EXIT REACHED')")
+    js("window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))")
+    request('/url',{'url':link(dict(small,edges='00'))})
+    wait_for("document.querySelector('#notice').textContent.includes('Corridor mismatch')")
+    assert js("return document.querySelector('#name').textContent")=='Lab Δ'
+    request('/url',{'url':(BUILD/'PhaseOne-Relay-Lab.html').resolve().as_uri()})
+    wait_for("document.querySelector('#result').textContent.includes('76 steps')")
+    assert js("return performance.getEntriesByType('resource').every(e=>!e.name.startsWith('http'))")
+    capture('relay-offline')
+    request('/url',{'url':(BUILD/'PhaseOne-Relay-Lab.html').resolve().as_uri()+'#'+link(small).split('#')[1]})
+    wait_for("document.querySelector('#name').textContent==='Lab Δ'")
+    js("document.getElementById('example').click()")
+    wait_for("document.querySelector('#result').textContent.includes('76 steps')")
+    print('Relay Lab verified Pages, file picker, fragment, manual exit, replay and standalone')
+
+
 if __name__=="__main__":
     # Only expose the built site, mounted under the project path used on Pages.
     site=TemporaryDirectory()
@@ -212,6 +247,7 @@ if __name__=="__main__":
             ]},"goog:loggingPrefs":{"browser":"ALL"}}}})
         session="/session/"+value["sessionId"]
         url="http://127.0.0.1:%d/PhaseOne/"%server.server_port
+        relay(url)
         chamber(url)
         test(url)
         foundry(url)

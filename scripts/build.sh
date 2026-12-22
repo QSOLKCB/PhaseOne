@@ -7,7 +7,7 @@ WASM_CC=${WASM_CC:-clang-18}
 WASM_LD=${WASM_LD:-wasm-ld-18}
 mkdir -p build dist
 # Never allow a previous success to masquerade as the result of a failed build.
-rm -f build/PhaseOne-The-Foundry.html dist/foundry.bin build/fd-*.states build/foundry build/PhaseOne-The-Breakwater.html build/breakwater dist/breakwater.bin build/bw-*.states build/evidence.json build/native.states build/wasm.states build/phaseone-native dist/phaseone.wasm
+rm -f dist/relay.wasm build/relay build/relay.json build/relay-*.bin build/relay-*.stderr build/relay-*.states build/PhaseOne-Relay-Lab.html build/PhaseOne-The-Foundry.html dist/foundry.bin build/fd-*.states build/foundry build/PhaseOne-The-Breakwater.html build/breakwater dist/breakwater.bin build/bw-*.states build/evidence.json build/native.states build/wasm.states build/phaseone-native dist/phaseone.wasm
 python3 scripts/check_toolchain.py build
 WASM_LD_PATH=$(command -v "$WASM_LD")
 "$CC" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -o build/bw-histories src/core/breakwater.c tests/bw-histories.c
@@ -25,6 +25,11 @@ WASM_LD_PATH=$(command -v "$WASM_LD")
   -Wl,--export=fd_abi,--export=fd_input,--export=fd_output,--export=fd_layout \
   -Wl,--export=fd_reset,--export=fd_step,--export=fd_write \
   -o dist/phaseone.wasm src/core/phaseone.c src/core/breakwater.c src/core/foundry.c
+"$CC" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -o build/relay src/core/relay.c src/native/relay.c
+"$WASM_CC" --target=wasm32 -fuse-ld="$WASM_LD_PATH" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -ffreestanding -fno-builtin -nostdlib \
+  -Wl,--no-entry,--export-memory,--initial-memory=131072,--max-memory=131072,-z,stack-size=16384 \
+  -Wl,--export=rl_layout,--export=rl_input,--export=rl_output,--export=rl_load \
+  -Wl,--export=rl_reset,--export=rl_step,--export=rl_clear -o dist/relay.wasm src/core/relay.c
 cp -R src/web/. dist/
 cp assets/tide.glb assets/foundry.glb dist/
 python3 scripts/trace_encode.py tests/traces/foundry.json dist/foundry.bin
