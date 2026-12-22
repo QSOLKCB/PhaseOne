@@ -82,6 +82,23 @@ h3{margin:20px 0 9px;font-size:15px}
   .station{font-size:12px;padding:7px}#restart{margin:0}
 }
 @media(pointer:coarse){#pad{bottom:calc(var(--bar,100px) + var(--edge) + 8px)}}
+#current,#arsenal [aria-pressed=true]{color:var(--gold);border-color:#ffac6099}
+#arsenal{display:flex;gap:5px;flex-wrap:wrap}
+#sight.locked{background:#ff8730;box-shadow:0 0 0 6px #ffc98766}
+#lock,#vitalsPanel{position:fixed;pointer-events:none;font:600 12px/1.6 ui-monospace,monospace;color:#e5f6ff;background:#081526ec;padding:10px 15px}
+#lock{left:50%;top:39%;transform:translateX(-50%);padding:4px 9px;color:#ffc387;text-transform:uppercase}
+#vitalsPanel{left:var(--edge);bottom:calc(var(--bar,70px) + var(--edge) + 12px);border-left:3px solid var(--mint);max-width:46vw}
+#vitals{color:var(--mint);font-size:20px;margin-right:12px}#vitals.low{color:#ff806f}
+#rounds{font-size:15px;letter-spacing:.04em}
+#event{color:#ffc387}
+#gun{position:fixed;width:min(100vw,168vh);height:auto;left:50%;translate:-50% 0;bottom:var(--bar,70px);pointer-events:none}
+#salvo{background:var(--gold);color:#141d24}
+@media(max-width:750px),(max-height:510px){
+  #turns{display:none}#gun{width:min(146vw,138vh)}
+  #vitalsPanel,#lock{font-size:10px;padding:5px}
+  #vitals,#rounds{font-size:12px}
+  #arsenal{gap:3px}body.inWorld #arsenal button{padding:7px 5px}
+}
 </style>
 </head>
 <body>
@@ -90,6 +107,13 @@ h3{margin:20px 0 9px;font-size:15px}
 <h1 id="name">Loading level…</h1>
 <div id="place"></div><div id="result" role="status"></div><div id="progress" hidden></div></header>
 <aside><canvas id="map" aria-label="Level map, north up"></canvas><div id="stats"></div></aside>
+<section id="battle" hidden>
+  <img id="gun" alt="">
+  <div id="lock" hidden></div>
+  <div id="vitalsPanel"><b id="vitals"></b><span id="turns"></span>
+    <div id="rounds"></div><div id="event" role="status"></div>
+  </div>
+</section>
 <div id="sight"></div>
 <div id="notice" role="alert" hidden></div>
 <div id="pad">
@@ -103,9 +127,14 @@ h3{margin:20px 0 9px;font-size:15px}
   <button id="board" hidden>Campaign</button>
   <button id="trail" aria-pressed="true">Guide</button>
 </div>
+<div id="arsenal" hidden>
+  <button data-act="1">1 Swift</button><button data-act="2">2 Tern</button>
+  <button data-act="f" id="salvo">Fire F</button><button data-act="r">Reload R</button>
+  <button data-act="x">Pulse X</button><button data-act=".">Wait .</button>
+</div>
 <div id="keys">WASD move · Drag or ← → look · R reset · Esc stop</div>
 <nav>
-  <button id="tidal" disabled>Tidal Array</button><button id="resume" hidden>Resume</button>
+  <button id="current" disabled>Black Current</button><button id="tidal" disabled>Tidal Array</button><button id="resume" hidden>Resume</button>
   <button id="editor" hidden>From Level-Edit</button>
   <button id="open" disabled>Open JSON</button><button id="example" disabled>Cinder</button><a href="./index.html">Station ↗</a></nav>
 <input id="file" type="file" accept=".json,application/json" hidden>

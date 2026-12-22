@@ -1,4 +1,4 @@
-// QSOL-IMC · Apache-2.0. LE-016 owns travel and saves. C99 owns physical movement.
+// QSOL-IMC · Apache-2.0. LE owns travel, encounters and saves. C99 owns physical movement.
 import {WorldBuilder,phaseOne} from './level-edit.mjs';
 import {openLevel} from './relay.mjs';
 
@@ -18,6 +18,7 @@ export function visitMaps(map){
 export async function openCampaign(module,world,journey){
   const kit=await WorldBuilder.prepare(world);
   const initial=kit.review(journey);
+  const armed=!!initial.combat;
   const maps=new Map();
   for(const {id,map} of world.levels){
     const {first,again}=visitMaps(map);
@@ -43,7 +44,7 @@ export async function openCampaign(module,world,journey){
     player=record.visits>1?level.again:level.first;
     carried=record.visits>1?record.relays:0;
     player.reset();
-    for(const d of next.journey.legs.at(-1).walk){
+    for(const d of next.combat?.walk??next.journey.legs.at(-1).walk){
       player.move(1,0,heading(d)-player.state().yaw);
       for(let i=1;i<40;i++)player.move(1,0,0);
     }
@@ -55,30 +56,48 @@ export async function openCampaign(module,world,journey){
   }
   function extend(suffix){
     const legs=report.journey.legs.slice(),last=legs.pop();
-    legs.push({...last,walk:last.walk+suffix});
+    const field=armed?'actions':'walk';
+    legs.push({...last,[field]:last[field]+suffix});
     return kit.review({...report.journey,legs});
   }
   function travel(to){
     if(!report.exits.some(e=>e.to===to&&e.open))throw Error('Connection locked');
-    enter(kit.review({...report.journey,legs:[...report.journey.legs,{level:to,walk:''}]}));
+    const leg=armed?{level:to,actions:''}:{level:to,walk:''};
+    enter(kit.review({...report.journey,legs:[...report.journey.legs,leg]}));
+  }
+  function act(command){
+    if(!armed||typeof command!=='string'||!/^(?:[.rq12]|[stx][0-9ab])$/.test(command))
+      throw Error('Choose a combat action');
+    report=extend(command);
   }
   function move(forward,right,turn){
-    if(report.atExit)return;
+    if(report.atExit||armed&&report.combat.status!=='live')return;
     player.move(forward,right,turn);
     const s=state(),dx=cell(s.x)-report.at[0],dz=cell(s.z)-report.at[1];
     if(!dx&&!dz)return;
     // rl_step resolves X before Z, even if both boundaries cross on one tick.
     const suffix=(dx>0?'E':dx<0?'W':'')+(dz>0?'S':dz<0?'N':'');
     try{
-      const next=extend(suffix);
+      // A diagonal crossing consumes two turns. If the first is lethal or a
+      // drone moves into the second tile, retain the accepted first turn.
+      if(armed&&suffix.length===2){
+        report=extend(suffix[0]);
+        if(report.combat.status!=='live'){enter(report);return;}
+      }
+      const next=extend(armed?suffix.at(-1):suffix);
       checkPosition(next);
       report=next;
     }catch(error){
       enter(report);
+      player.move(0,0,s.yaw-state().yaw);
       throw error;
     }
   }
+  function requireRouteMode(){
+    if(armed)throw Error('Play through combat encounters manually');
+  }
   function follow(){
+    requireRouteMode();
     if(report.atExit)return;
     const d=data.route[Math.floor(autoTick/40)];
     if(!d)throw Error('Route ended before exit');
@@ -86,6 +105,6 @@ export async function openCampaign(module,world,journey){
     autoTick++;
   }
   enter(initial);
-  return {world,state,move,follow,travel,get report(){return report;},get data(){return data;},
-    align:()=>enter(report),walkToExit:()=>enter(extend(report.route)),restart:()=>enter(kit.review())};
+  return {world,state,move,follow,travel,act,get report(){return report;},get data(){return data;},
+    align:()=>enter(report),walkToExit:()=>{requireRouteMode();enter(extend(report.route));},restart:()=>enter(kit.review())};
 }

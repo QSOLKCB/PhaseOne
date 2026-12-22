@@ -10,6 +10,8 @@
 
 [**The Breakwater**](https://qsolkcb.github.io/PhaseOne/) · [**The Foundry**](https://qsolkcb.github.io/PhaseOne/foundry.html) · [**Training Chamber**](https://qsolkcb.github.io/PhaseOne/chamber.html)
 
+[**Black Current · LE-017**](https://qsolkcb.github.io/PhaseOne/relay.html?combat) · Fight through four connected maps. Health, both weapons, ammunition and defeated drones persist. Face the runner and fire twice, reload and follow the mint trail. Select **Resume** in Relay Lab to continue a saved run.
+
 [**The Tidal Array · LE-016**](https://qsolkcb.github.io/PhaseOne/relay.html?campaign) · Play a connected World Builder campaign in first person. Take either branch, return through the unlocked Switchyard and bring the Signal tower online. **Open JSON** also accepts your own worlds and journeys.
 
 [**Relay Lab**](https://qsolkcb.github.io/PhaseOne/relay.html) · Walk [Level-Edit](https://qsolkcb.github.io/Level-Edit/) maps and verify the checked route in the C99 simulation. [Controls and offline handoff](docs/RELAY-LAB.md)

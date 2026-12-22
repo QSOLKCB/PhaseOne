@@ -22,7 +22,7 @@ def pack(name='Breakwater', entry='index.html', script='station.js', model='tide
     modules={'three':data('text/javascript',(DIST/'vendor/three.module.min.js').read_bytes())}
     resources={path:data(mime,(DIST/path).read_bytes()) for path,mime in (
         [('relay.wasm','application/wasm'),('cinder.phaseone.json','application/json'),
-         ('tide.world.json','application/json')]
+         ('tide.world.json','application/json'),('current.world.json','application/json')]
         if name=='Relay-Lab' else [
         ('phaseone.wasm','application/wasm'),(name.lower()+'.bin','application/octet-stream'),
         (model,'model/gltf-binary')])}
