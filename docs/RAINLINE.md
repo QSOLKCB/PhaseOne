@@ -1,0 +1,72 @@
+# PHASEONE-004 · Rainline
+
+The flood is advancing downstream. Rebuild a radio chain across the Southern Range to warn the coast. Four upland sites feed Storm Crown. The last heavy guards the broadcast link.
+
+## Play
+
+Open [Rainline](https://qsolkcb.github.io/PhaseOne/rainline.html) after publication, or extract the **rainline** Actions artifact. Open `PhaseOne-Rainline.html` directly in a WebGL 2 browser with DecompressionStream support. The standalone HTML contains the game, shaders, models, scripts, WebAssembly and licences. No asset server is required.
+
+For Godot on Linux with a C99 compiler (cc) on PATH, extract all of `Rainline-Godot.zip`, import `project.godot` in Godot 4.5 or newer and press F5. Click once to capture the mouse. The Pages menu links to this project as well.
+
+Follow the road north. Power three cyan relays and clear the nine drones on each map. Gold cases restore 25 health and one magazine per weapon. Break contact with runners, take cover from sentries and step out of heavy locks. At the lime arch, choose your next crossing.
+
+1. Signal Inlet opens two routes.
+2. Clear Copper Fen and White Ridge in either order. You need both passes to reach the Long Array.
+3. Restore the Long Array, defeat the armoured heavy at Storm Crown and use the last arch to broadcast.
+
+| Control | Action |
+| --- | --- |
+| WASD, Shift | Move, sprint |
+| Mouse, left, right | Look, shoot, focus |
+| 1–9, wheel | Equip with separate ammunition for each weapon |
+| Tab, C | Field armoury, cycle paint |
+| R, X | Reload, short pulse without ammunition |
+| E | Use relay, collect supplies or open route selection |
+| P, Esc | Toggle rain, pause |
+| K, L | Save, restore |
+
+The web version also accepts Space to fire, drag to look without pointer lock, touch controls and basic standard gamepad input during combat. Use the menu for sensitivity, invert Y, low resolution and sound. The browser automatically checkpoints at landings, supplies and relays. Continue uses local storage when available. A private or file URL can have restricted storage. Starting a new campaign replaces the checkpoint. Godot saves manually under user data and restores the exact player and drone state. Press N to restart there. The two editions keep separate saves.
+
+## Outdoor generation
+
+Enter a 32-bit unsigned terrain seed before starting a web campaign. [Seed 42](https://qsolkcb.github.io/PhaseOne/rainline.html?seed=42) and 21021 are examples. A sector is a bounded 512 × 512 metre heightfield with a 500 × 500 metre player area. Five connected sectors load one at a time. Distant mountain silhouettes are scenery.
+
+The C99 generator hashes the seed and site index, sets three station offsets along the route, and interpolates between the clearings. Integer value noise at three scales raises the ground on either side of the road. A jittered lattice distributes cover and structures outside the reserved corridor. In each grid square the surface splits along u + v = 1. The native baker, Wasm renderer input and Godot mesh share those heights, coordinates and diagonals. Visual scatter, weather and lighting are presentation effects.
+
+## Build and verify
+
+From the repository root with the existing toolchain pins and a C99 compiler, run
+
+```sh
+./scripts/build.sh
+node scripts/rainline-test.mjs
+python3 scripts/browser.py
+```
+
+To bake a separate Godot project with a different seed, run the following in a fresh working directory rooted at a checkout. This does not require a Wasm compiler.
+
+```sh
+python3 scripts/rainline.py --header
+cc -std=c99 -O2 -Ibuild src/core/rainline.c src/native/rainline.c -o build/rainline
+python3 scripts/rainline.py --seed 42
+```
+
+The baker writes the Godot project and browser data in dist. Rerun the full build for the reference distribution. The browser core is C99 compiled to Wasm. Each launch of the Godot desktop project compiles the bundled C99 source with cc in the Godot user directory and starts it as a local process. This requires permission to execute there. The GDScript adapter exchanges fixed input packets and canonical state snapshots over standard I/O. The same core owns collision, combat, enemy decisions and progression in both editions. Cameras, input, audio, save containers and rendering differ. The Godot host currently targets extracted Linux projects. The Godot seed is fixed when baking.
+
+To exercise the reference Godot project, extract the ZIP, copy `tests/rainline-tour.gd` into its root and run `godot --headless --fixed-fps 60 --script rainline-tour.gd` there. Append `-- reverse` for White Ridge first. The tour moves, aims, fires, recovers supplies and activates the network using player inputs. It saves and reloads at each landing. A successful run prints RAINLINE CLEAR.
+
+### C99 replay contract v1
+
+The host selects an unsigned 32-bit seed at reset. Each 60 Hz tick accepts eight little-endian signed 16-bit integers. The first two are horizontal movement X/Z, then aim X/Y/Z, scaled by 10,000. Then come flags (1 fire, 2 reload, 4 pulse, 8 use, 16 sprint), weapon and exit. Weapon and exit are one-based with zero for no change. Hash mixing wraps unsigned 32-bit values. Positions use integer centimetres, and division truncates toward zero.
+
+Each 384-byte snapshot holds 96 signed little-endian 32-bit words, serialised explicitly. See `src/core/rainline.h` for field order. The first 15 words cover clock, player, progression and feedback. Nine magazines and nine reserves precede nine records of seven words for drones. Site maps are derived from seed and site. Camera direction, cosmetics, audio and the DOM are outside the simulation. Save validation is for local data integrity.
+
+The replay check samples 1,000 layouts, compares native and Wasm site bytes on five seeds, then compares every recorded tick for four campaigns across both branches. Inputs, state streams, diagnostics and SHA-256 receipts go to build. The Chrome check exercises the Pages path and standalone file, loadout selection, fire and checkpoint restore. Automated completion is distinct from owner playtesting and difficulty review.
+
+## Sources and licence
+
+- Original PhaseOne campaign, story, terrain generator, browser presentation, audio synthesis and simulation © QSOL-IMC, Apache-2.0.
+- [Level-Edit LE-022](https://github.com/QSOLKCB/Level-Edit/tree/846be8f420d2a3b78f202224595b42fc796b49ee), Apache-2.0. The original Level-Edit field art, including the Antigravity handoff, is baked in `rainline/landscape.bin`. The Godot edition adapts its range and armoury. The authored World Builder document is `rainline/rainline.world.json`. Re-export it with that checkout's CLI using `world rainline/rainline.world.json --format rainline --seed 21021 --asset`. The decoded packet in main.tscn is `rainline/campaign.json`. The baker checks the document revision, links and roster.
+- [Weapon Model Foundry](https://github.com/QSOLKCB/WEAPON-MODEL-FOUNDRY/tree/4b53549ec576ed1c095efe66a33c7982f807aa0e), Apache-2.0. LE-022's compact Foundry payload contains nine original Blender weapon families, 40 assemblies, five classic finishes per family and ten indexed WMF-003A designs. These are static exterior game models. The hosts supply the camera, recoil and gameplay.
+- [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS/tree/b0aac97725e16e6797a2ff85a87ab716f3684cbd), Apache-2.0. The local math and terrain modules include the original Ski-Shooter adaptation credit.
+- Three.js r169, MIT, bundled with the repository. See src/web/vendor/LICENSE and src/web/NOTICE.txt.

@@ -1,0 +1,124 @@
+{
+  "base": "dfb929f871ba5d53a60949fdd9e544844d990c34c582e2fa30444038c9a3e66b",
+  "finish": 4,
+  "levels": [
+    {
+      "exits": [
+        {
+          "requires": [],
+          "to": 1
+        },
+        {
+          "requires": [],
+          "to": 2
+        }
+      ],
+      "name": "Signal Inlet",
+      "pass": "Pilot",
+      "roles": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "exits": [
+        {
+          "requires": [],
+          "to": 2
+        },
+        {
+          "requires": [
+            2
+          ],
+          "to": 3
+        }
+      ],
+      "name": "Copper Fen",
+      "pass": "Conductor",
+      "roles": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        2,
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "exits": [
+        {
+          "requires": [],
+          "to": 1
+        },
+        {
+          "requires": [
+            1
+          ],
+          "to": 3
+        }
+      ],
+      "name": "White Ridge",
+      "pass": "Lens",
+      "roles": [
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        2,
+        2,
+        1
+      ]
+    },
+    {
+      "exits": [
+        {
+          "requires": [],
+          "to": 4
+        }
+      ],
+      "name": "The Long Array",
+      "pass": "Current",
+      "roles": [
+        0,
+        1,
+        1,
+        2,
+        1,
+        2,
+        2,
+        1,
+        2
+      ]
+    },
+    {
+      "exits": [],
+      "name": "Storm Crown",
+      "pass": "Daybreak",
+      "roles": [
+        0,
+        1,
+        2,
+        1,
+        2,
+        2,
+        2,
+        1,
+        2
+      ]
+    }
+  ],
+  "seed": 21021,
+  "start": 0
+}

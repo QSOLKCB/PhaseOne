@@ -17,10 +17,13 @@ def data(mime, raw):
 
 def pack(name='Breakwater', entry='index.html', script='station.js', model='tide.glb'):
     output=ROOT/'build'/('PhaseOne-The-'+name+'.html')
+    if name=='Rainline':
+        output=ROOT/'build'/'PhaseOne-Rainline.html'
     if name=='Relay-Lab':
         output=ROOT/'build'/'PhaseOne-Relay-Lab.html'
     modules={'three':data('text/javascript',(DIST/'vendor/three.module.min.js').read_bytes())}
     resources={path:data(mime,(DIST/path).read_bytes()) for path,mime in (
+        [('rainline.json','application/json'),('rainline.wasm','application/wasm')] if name=='Rainline' else
         [('relay.wasm','application/wasm'),('cinder.phaseone.json','application/json'),
          ('tide.world.json','application/json'),('current.world.json','application/json'),
          ('ember.expedition.json','application/json')]
@@ -47,6 +50,9 @@ def pack(name='Breakwater', entry='index.html', script='station.js', model='tide
     main=module(script).replace("location.replace('./chamber.html?selftest=1')",
                                      "location.search='?station&selftest'")
     page=(DIST/entry).read_text()
+    if name=='Rainline':
+        page=page.replace('<link rel="stylesheet" href="./rainline.css">',
+                          '<style>'+(DIST/'rainline.css').read_text()+'</style>')
     page=page.replace('<link rel="stylesheet" href="./station.css">',
                       '<style>'+(DIST/'station.css').read_text()+'</style>')
     page=page.replace('{"imports":{"three":"./vendor/three.module.min.js"}}',
@@ -63,7 +69,7 @@ def pack(name='Breakwater', entry='index.html', script='station.js', model='tide
             raise ValueError('Unpacked dependency '+leftover)
     notices='Three.js r169 • inlined loader imports\n'+(DIST/'vendor/LICENSE').read_text()
     notices+='\nQSOL-IMC • PhaseOne • Apache-2.0\n'+(DIST/'LICENSE').read_text()
-    if name=='Relay-Lab':
+    if name in ('Relay-Lab','Rainline'):
         notices+='\n'+(DIST/'NOTICE.txt').read_text()
     output.write_bytes((page+'\n<!-- '+notices.replace('--','- -')+' -->\n').encode())
     print(hashlib.sha256(output.read_bytes()).hexdigest(),output.name)
@@ -73,3 +79,4 @@ if __name__=='__main__':
     pack()
     pack("Foundry","foundry.html","forge.js","foundry.glb")
     pack("Relay-Lab","relay.html","lab.js",None)
+    pack("Rainline","rainline.html","rainline.js",None)
