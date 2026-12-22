@@ -3,7 +3,7 @@ import * as T from 'three';
 import {openLevel,fromFragment} from './relay.mjs';
 import {action,readout,contacts} from './frontline.mjs';
 import {buildLab} from './lab-scene.mjs';
-import {openCampaign} from './campaign.mjs';
+import {openCampaign,openExpedition} from './campaign.mjs';
 import {saved,editorSave,persist,dispatch} from './travel.mjs';
 
 const $=id=>document.getElementById(id),view=$('view'),map=$('map'),ctx=map.getContext('2d');
@@ -44,9 +44,10 @@ function show(next,save=false){
   const armed=!!game.report?.combat;
   $('arsenal').hidden=$('battle').hidden=!armed;
   $('current').hidden=armed;
+  $('ember').hidden=Boolean(world);
   $('run').hidden=armed;
   $('sight').classList.remove('locked');
-  $('brand').textContent=world?(armed?'017':'016')+'   /   '+world.name:'PHASEONE   /   RELAY LAB';
+  $('brand').textContent=world?(game.recording?'018':armed?'017':'016')+'   /   '+world.name:'PHASEONE   /   RELAY LAB';
   $('board').hidden=$('skip').hidden=$('progress').hidden=!world;
   $('skip').hidden=!world||armed;
   $('reset').hidden=Boolean(world);
@@ -98,6 +99,8 @@ $('file').onchange=()=>{
   });
 };
 const example=async()=>(await fetch('./cinder.phaseone.json')).json();
+const ember=async()=>(await fetch('./ember.expedition.json')).json();
+$('ember').onclick=()=>load(ember);
 const current=async()=>(await fetch('./current.world.json')).json();
 $('current').onclick=()=>load(current);
 const tidal=async()=>(await fetch('./tide.world.json')).json();
@@ -119,6 +122,8 @@ async function load(read,pair=false){
       if(!doc?.journey)throw Error('No saved journey');
       next=await openCampaign(module,doc.world,doc.journey);
       save=read===editorSave;
+    }else if(source?.format==='le-expedition/1'){
+      next=await openExpedition(module,source);
     }else if(['le-world/1','le-world/2'].includes(source?.format)){
       next=await openCampaign(module,source);
     }else if(['le-journey/1','le-journey/2'].includes(source?.format)){
@@ -130,7 +135,7 @@ async function load(read,pair=false){
     saveFailed=false;
     $('storage').textContent=pair?'Resumed from this device':'Autosave starts on the first move';
     show(next,save);
-    if(game.report?.atExit||down())board();
+    if(game.recording||game.report?.atExit||down())board();
   }catch(e){
     if(id===requestId){
       if(!game)$('name').textContent='Open a level';
@@ -278,7 +283,7 @@ async function init(){
   }
   addEventListener('resize',resize);resize();
   module=await WebAssembly.compile(await (await fetch('./relay.wasm')).arrayBuffer());
-  $('current').disabled=$('open').disabled=$('example').disabled=$('tidal').disabled=false;
+  $('ember').disabled=$('current').disabled=$('open').disabled=$('example').disabled=$('tidal').disabled=false;
   const refresh=()=>{$('editor').hidden=!editorSave();};
   addEventListener('storage',refresh);
   refresh();
@@ -286,6 +291,7 @@ async function init(){
   new ResizeObserver(()=>document.body.style.setProperty('--bar',footer.offsetHeight+'px')).observe(footer);
   const launch=()=>{
     if(location.hash)return load(()=>fromFragment(location.hash));
+    if(new URLSearchParams(location.search).has('ember'))return load(ember);
     if(new URLSearchParams(location.search).has('combat'))return load(current);
     if(new URLSearchParams(location.search).has('campaign'))return saved()?load(saved,true):load(tidal);
     return load(example);

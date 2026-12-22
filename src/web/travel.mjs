@@ -36,6 +36,39 @@ function tag(type,text){
   return el;
 }
 
+function review(game,update){
+  const proof=game.recording;
+  $('recording').hidden=!proof;
+  if(!proof)return;
+  const {stages,finish}=proof,stage=$('stage'),scrub=$('scrub');
+  $('finish').textContent=finish.turns+' turns · '+finish.kills+' down · '+finish.hp+
+    ' HP at finish. Close to keep playing. Taking over replaces your local journey.';
+  stage.replaceChildren(...stages.map((s,i)=>tag('option',(i+1)+' / '+s.name)));
+  const last=stages.length-1;
+  $('proofSave').onclick=()=>download('agent.journey.json',proof.preview(last,stages[last].count).journey);
+  function preview(){
+    const i=stage.selectedIndex,t=Number(scrub.value);
+    const {combat:c,at}=proof.preview(i,t);
+    const ammo=c.ammo.map(a=>a.mag+'/'+a.reserve);
+    $('point').textContent='Turn '+t+' / '+stages[i].count+' · tile '+at.join(', ')+' · '+
+      c.hp+' HP · Swift '+ammo[0]+' · Tern '+ammo[1]+' · '+(c.events.join(' · ')||'Spawn');
+    $('takeOver').disabled=c.status!=='live';
+  }
+  stage.onchange=()=>{
+    scrub.max=stages[stage.selectedIndex].count;
+    scrub.value=0;
+    preview();
+  };
+  scrub.oninput=preview;
+  stage.selectedIndex=game.report.journey.legs.length-1;
+  stage.onchange();
+  $('takeOver').onclick=()=>{
+    proof.takeOver(stage.selectedIndex,Number(scrub.value));
+    $('dispatch').close();
+    update();
+  };
+}
+
 export function dispatch(game,update){
   const {world,report:r}=game;
   const panel=$('dispatch'),levels=world.levels;
@@ -75,5 +108,7 @@ export function dispatch(game,update){
     if(!confirm('Restart this campaign and replace the local journey?'))return;
     game.restart();panel.close();update();
   };
+  review(game,update);
   panel.showModal();
+  panel.scrollTop=0;
 }
