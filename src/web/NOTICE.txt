@@ -12,3 +12,9 @@ gear.mjs exports Level-Edit src/gear.js viewmodels for Swift S6 and Tern P4.
 Original QSOL-IMC Blender renders via tools/render_gear.py from WEAPON-MODEL-FOUNDRY
 562999683bd4366b8348069b4c48dac0ce234d98, Apache-2.0.
 Drone models and the live combat HUD are original PhaseOne procedural artwork.
+
+Rainline · original game by QSOL-IMC, Apache-2.0.
+Level-Edit 846be8f420d2a3b78f202224595b42fc796b49ee (LE-022 outdoor art, Godot project and stage export).
+WEAPON-MODEL-FOUNDRY 4b53549ec576ed1c095efe66a33c7982f807aa0e (Blender meshes, finishes and WMF-003A skins).
+VANILLAJS b0aac97725e16e6797a2ff85a87ab716f3684cbd (math and terrain modules including Ski-Shooter adaptation).
+All three are original QSOL-IMC works under Apache-2.0. See docs/RAINLINE.md.

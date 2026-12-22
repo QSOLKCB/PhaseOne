@@ -1,0 +1,17 @@
+RAINLINE     /     PHASEONE 004
+The reservoirs have stopped answering. Restore the mountain radio network
+before the flood reaches the coast. Take either branch from Signal Inlet.
+Both carry a circuit needed by the Long Array. Storm Crown is the last site.
+
+Extract all files. Import project.godot in Godot 4.5 or newer and press F5.
+Click to capture. WASD move, Shift sprint, mouse aim, left shoot, right focus.
+1–9 or wheel switch weapons, Tab opens the Field Armoury, C cycles finish.
+R reloads. X pulses at close range without ammo. P toggles rain.
+E powers the three cyan transmitters, collects gold cases and uses the lime
+exit. Clear every drone. Step away from red wind-ups. At the arch choose
+a numbered link. K saves locally. L restores at the sector landing.
+Esc pauses. N restarts the campaign. Saves are separate from the web game.
+
+Original game and artwork © QSOL-IMC, Apache-2.0. Includes adapted Level-Edit
+846be8f420d2a3b78f202224595b42fc796b49ee and Weapon Model Foundry
+4b53549ec576ed1c095efe66a33c7982f807aa0e.

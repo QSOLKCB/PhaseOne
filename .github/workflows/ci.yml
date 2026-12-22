@@ -44,6 +44,10 @@ jobs:
         run: |
           node scripts/relay-test.mjs
           node --test tests/relay-evidence.test.mjs tests/campaign.test.mjs
+      - name: Replay Rainline through both branches
+        env:
+          PHASEONE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/rainline-test.mjs
       - name: Verify missions and translated levels in Chrome
         run: python3 scripts/browser.py
       - name: Archive source-pinned evidence (success or failure)
@@ -52,6 +56,7 @@ jobs:
         with:
           name: phaseone-native-wasm-evidence
           path: |
+            build/rainline-*
             build/evidence.json
             build/relay.json
             build/relay-*.states
@@ -92,6 +97,15 @@ jobs:
         with:
           name: phaseone-foundry-offline
           path: build/PhaseOne-The-Foundry.html
+          if-no-files-found: error
+      - name: Archive Rainline
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rainline
+          path: |
+            build/PhaseOne-Rainline.html
+            dist/Rainline-Godot.zip
           if-no-files-found: error
       - name: Package tested site for GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

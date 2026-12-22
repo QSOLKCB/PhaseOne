@@ -1,0 +1,574 @@
+{
+  "format": "le-world/2",
+  "name": "Rainline",
+  "start": "inlet",
+  "finish": "crown",
+  "levels": [
+    {
+      "id": "inlet",
+      "map": {
+        "format": "le/1",
+        "name": "Signal Inlet",
+        "rows": [
+          "#####################",
+          "#...................#",
+          "#..#.....##....##...#",
+          "#S...............A.E#",
+          "#.....##....##......#",
+          "#........a..........#",
+          "#####################"
+        ]
+      },
+      "layout": {
+        "format": "le-director/1",
+        "base": "1adb630f0c5e8437c1dce3311abf9dc9e128e3621cd0dd5ec711b49556f09cad",
+        "units": [
+          {
+            "kind": "runner",
+            "path": [
+              [
+                4,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                6,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "runner",
+            "path": [
+              [
+                7,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "runner",
+            "path": [
+              [
+                9,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                11,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "runner",
+            "path": [
+              [
+                12,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "runner",
+            "path": [
+              [
+                14,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                16,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                18,
+                4
+              ]
+            ]
+          }
+        ],
+        "zones": []
+      },
+      "pass": "Pilot"
+    },
+    {
+      "id": "fen",
+      "map": {
+        "format": "le/1",
+        "name": "Copper Fen",
+        "rows": [
+          "#####################",
+          "#...................#",
+          "#..##....##....##...#",
+          "#S...............A.E#",
+          "#.....##....##......#",
+          "#........a..........#",
+          "#####################"
+        ]
+      },
+      "layout": {
+        "format": "le-director/1",
+        "base": "db8b575b39e516b67a0af555640e8b3cb4ff8aa5c15efd651ab5dd59dda88f9c",
+        "units": [
+          {
+            "kind": "runner",
+            "path": [
+              [
+                4,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "runner",
+            "path": [
+              [
+                6,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                7,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "runner",
+            "path": [
+              [
+                9,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                11,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                12,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                14,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                16,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                18,
+                4
+              ]
+            ]
+          }
+        ],
+        "zones": []
+      },
+      "pass": "Conductor"
+    },
+    {
+      "id": "ridge",
+      "map": {
+        "format": "le/1",
+        "name": "White Ridge",
+        "rows": [
+          "#####################",
+          "#...................#",
+          "#..##....##....##...#",
+          "#S...............A.E#",
+          "#.....##....##......#",
+          "#........a..........#",
+          "#####################"
+        ]
+      },
+      "layout": {
+        "format": "le-director/1",
+        "base": "18afc355a2de3cdac41dbedfb741e2336fa559c27473352f2ec317e9dd5eb199",
+        "units": [
+          {
+            "kind": "runner",
+            "path": [
+              [
+                4,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                6,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                7,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                9,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "runner",
+            "path": [
+              [
+                11,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                12,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                14,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                16,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                18,
+                4
+              ]
+            ]
+          }
+        ],
+        "zones": []
+      },
+      "pass": "Lens"
+    },
+    {
+      "id": "array",
+      "map": {
+        "format": "le/1",
+        "name": "The Long Array",
+        "rows": [
+          "#####################",
+          "#...................#",
+          "#..##....##....##...#",
+          "#S...............A.E#",
+          "#.....##....##......#",
+          "#........a..........#",
+          "#####################"
+        ]
+      },
+      "layout": {
+        "format": "le-director/1",
+        "base": "ac39baf607a55f447e0d66c070537ce8da430dba5581abc47f6eba22fe639955",
+        "units": [
+          {
+            "kind": "runner",
+            "path": [
+              [
+                4,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                6,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                7,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                9,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                11,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                12,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                14,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                16,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                18,
+                4
+              ]
+            ]
+          }
+        ],
+        "zones": []
+      },
+      "pass": "Current"
+    },
+    {
+      "id": "crown",
+      "map": {
+        "format": "le/1",
+        "name": "Storm Crown",
+        "rows": [
+          "#####################",
+          "#...................#",
+          "#..##....##....##...#",
+          "#S...............A.E#",
+          "#.....##....##......#",
+          "#........a..........#",
+          "#####################"
+        ]
+      },
+      "layout": {
+        "format": "le-director/1",
+        "base": "3942d2d4482f41a2e5da9b432393358db860547ac8a64c8786ddc820b0cfd797",
+        "units": [
+          {
+            "kind": "runner",
+            "path": [
+              [
+                4,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                6,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                7,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                9,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                11,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                12,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                14,
+                3
+              ]
+            ]
+          },
+          {
+            "kind": "sentry",
+            "path": [
+              [
+                16,
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "heavy",
+            "path": [
+              [
+                18,
+                4
+              ]
+            ]
+          }
+        ],
+        "zones": []
+      },
+      "pass": "Daybreak"
+    }
+  ],
+  "links": [
+    {
+      "from": "inlet",
+      "to": "fen",
+      "requires": []
+    },
+    {
+      "from": "inlet",
+      "to": "ridge",
+      "requires": []
+    },
+    {
+      "from": "fen",
+      "to": "ridge",
+      "requires": []
+    },
+    {
+      "from": "ridge",
+      "to": "fen",
+      "requires": []
+    },
+    {
+      "from": "fen",
+      "to": "array",
+      "requires": [
+        "ridge"
+      ]
+    },
+    {
+      "from": "ridge",
+      "to": "array",
+      "requires": [
+        "fen"
+      ]
+    },
+    {
+      "from": "array",
+      "to": "crown",
+      "requires": []
+    }
+  ]
+}

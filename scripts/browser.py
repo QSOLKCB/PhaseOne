@@ -72,7 +72,7 @@ def test(url):
     request("/url",{"url":url})
     wait_for("document.querySelector('#start')?.disabled === false")
     assert js("return Array.from(document.querySelectorAll('nav a'),a=>a.href)")==[
-        url+"chamber.html",url+"foundry.html",url+"relay.html"]
+        url+"chamber.html",url+"foundry.html",url+"relay.html",url+"rainline.html"]
     receipt["menu"]=capture("menu")
     # A trusted WebDriver click exercises the normal entry gesture.
     start=request("/element",{"using":"css selector","value":"#start"})
@@ -365,6 +365,37 @@ def expedition(url):
     print('LE-018 verified a stage takeover and independent play on Pages path and offline')
 
 
+def rainline(url):
+    for tag,path in [('site',url+'rainline.html'),('file',(BUILD/'PhaseOne-Rainline.html').resolve().as_uri())]:
+        request('/url',{'url':path})
+        wait_for("document.querySelector('#start')?.disabled===false")
+        capture('rainline-title-'+tag)
+        js("document.querySelector('#world').requestPointerLock=undefined;document.querySelector('#start').click()")
+        wait_for("document.querySelector('#target').textContent.includes('drones')")
+        capture('rainline-play-'+tag)
+        js("window.dispatchEvent(new KeyboardEvent('keydown',{code:'Tab'}))")
+        wait_for("document.querySelectorAll('#inks button').length===15")
+        js("document.querySelectorAll('#models button')[2].click(); document.querySelector('#inks button:last-child').click()")
+        wait_for("document.querySelector('#finish').textContent.includes('KINTSUGI')")
+        capture('rainline-rack-'+tag)
+        js("document.querySelector('#back').click()")
+        wait_for("document.querySelector('#ammo').textContent.includes('KESTREL')")
+        js("window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))")
+        wait_for("!document.querySelector('#ammo b').textContent.startsWith('12 /')")
+        js("window.dispatchEvent(new KeyboardEvent('keyup',{code:'Space'})); document.querySelector('#pause').click()")
+        js("document.querySelector('#save').click()")
+        if tag=='site':
+            request('/url',{'url':path})
+            wait_for("document.querySelector('#start')?.disabled===false")
+            js("document.querySelector('#world').requestPointerLock=undefined;document.querySelector('#resume').click()")
+            wait_for("document.querySelector('#ammo').textContent.includes('KINTSUGI')")
+            capture('rainline-resume')
+        else:
+            assert js("return performance.getEntriesByType('resource').every(e=>!e.name.startsWith('http'))")
+        assert js("return document.getElementById('world').getContext('webgl2').getError()===0")
+        print('Rainline browser passed',tag,flush=True)
+
+
 if __name__=="__main__":
     # Only expose the built site, mounted under the project path used on Pages.
     site=TemporaryDirectory()
@@ -389,6 +420,7 @@ if __name__=="__main__":
             ]},"goog:loggingPrefs":{"browser":"ALL"}}}})
         session="/session/"+value["sessionId"]
         url="http://127.0.0.1:%d/PhaseOne/"%server.server_port
+        rainline(url)
         relay(url)
         campaign(url)
         frontline(url)

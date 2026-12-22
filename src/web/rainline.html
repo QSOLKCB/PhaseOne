@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rainline · PhaseOne 004</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./rainline.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="world" tabindex="0" aria-label="Rainline outdoor campaign"></canvas>
+<main id="menu">
+  <header><b><i></i> PHASEONE</b> &nbsp; / &nbsp; 004</header>
+  <article>
+    <div class="tag" id="chapter">THE SOUTHERN RANGE &nbsp; / &nbsp; 05 SECTORS</div>
+    <h1>RAIN<span>LINE</span></h1>
+    <p id="brief">The flood is moving downstream. Restore the mountain radio network before the last coastal towns go silent.</p>
+    <div class="row"><button id="start" class="primary" disabled>LOADING RANGE…</button><button id="resume" hidden>CONTINUE</button><button id="options">OPTIONS</button></div>
+    <details id="setup"><summary>Terrain seed &nbsp; <strong id="number">21021</strong></summary><label>Seed <input type="number" step="1" min="0" max="4294967295" id="seed" value="21021"></label> <button id="roll">RANDOMISE</button></details>
+    <div class="row"><button class="link" id="restart" hidden>Restart campaign</button><button class="link" id="kit" hidden>Field armoury</button><button class="link" id="save" hidden>Save checkpoint</button></div>
+    <div role="status" id="message"></div>
+  </article>
+  <footer>WASD MOVE · SHIFT RUN · RMB FOCUS · LMB FIRE · E USE · TAB ARMOURY <nav><a href="./Rainline-Godot.zip" download>GODOT 4 ↓</a> &nbsp; <a href="./index.html">STATION ↗</a></nav></footer>
+</main>
+<dialog id="settings"><form method="dialog"><h2>Field options</h2>
+<label>Mouse sensitivity <input id="sense" type="range" min="0.4" max="4" step=".1" value="1.8"></label>
+<label>Invert Y <input type="checkbox" id="invert"></label>
+<label>Sound <input type="checkbox" id="sound" checked></label>
+<label>Rain <input type="checkbox" id="wet" checked></label>
+<label>Low resolution <input type="checkbox" id="eco"></label>
+<p>1–9 or wheel to equip · R reload · X short-range pulse · C change paint · K save · L restore · Esc pause. Drag to aim if mouse capture is unavailable.</p>
+<button class="primary">RETURN</button></form></dialog>
+<section id="hud" hidden>
+  <div id="task"><div class="tag" id="sector"></div><b id="goal"></b><div id="target"></div></div>
+  <canvas width="360" height="360" id="map"></canvas>
+  <div id="ret"></div><div id="warn"></div><div id="note"></div>
+  <div id="hp"></div><div id="ammo"></div>
+  <button id="pause">Ⅱ</button>
+  <div id="touch"><div id="move">✥</div><button data-key="Fire">FIRE</button><button data-key="Aim">ADS</button><button data-key="KeyR">R</button><button data-key="KeyE">E</button><button data-key="KeyX">X</button><button id="touchKit">KIT</button></div>
+</section>
+<section id="rack" hidden>
+<header><b>FIELD ARMOURY</b><button class="primary" id="back">RETURN</button></header>
+<div id="models"></div><div id="preview"><div id="caption"></div></div>
+<div id="parts" class="row"></div><div id="finish"></div><div id="inks"></div>
+</section>
+<section id="result" hidden><article><div class="tag" id="label"></div><h2 id="heading"></h2><p id="story"></p><div class="row" id="routes"></div></article></section>
+<script type="module" src="./rainline.js"></script>
+</body></html>
