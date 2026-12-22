@@ -83,6 +83,12 @@ try{
       await replay(module,key,Buffer.from(JSON.stringify(data)),key);
     }
   }
+  const ember=readFileSync('src/web/ember.expedition.json');
+  receipt.expedition=sha(ember);
+  for(const {id,map} of JSON.parse(ember).world.levels){
+    const key='ember-'+id;
+    await replay(module,key,Buffer.from(JSON.stringify(visitMaps(map).first)),key);
+  }
   await checkClearance(module);
   receipt.ok=true;
 }catch(error){

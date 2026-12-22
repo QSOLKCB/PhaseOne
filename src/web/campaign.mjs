@@ -17,7 +17,16 @@ export function visitMaps(map){
 
 export async function openCampaign(module,world,journey){
   const kit=await WorldBuilder.prepare(world);
-  const initial=kit.review(journey);
+  return createCampaign(module,world,kit,kit.review(journey));
+}
+
+// Reject the whole file before showing a takeover point. Run the witness
+// through the campaign rules and each recorded walk through its Wasm grid.
+export async function openExpedition(module,input){
+  const proof=await WorldBuilder.expedition(input);
+  return createCampaign(module,proof.world,proof.kit,proof.kit.review(),proof);
+}
+async function createCampaign(module,world,kit,initial,proof){
   const armed=!!initial.combat;
   const maps=new Map();
   for(const {id,map} of world.levels){
@@ -104,7 +113,19 @@ export async function openCampaign(module,world,journey){
     move(1,0,heading(d)-state().yaw);
     autoTick++;
   }
+  if(proof)proof.stages.forEach((stage,i)=>enter(proof.checkpoint(i,stage.count)));
   enter(initial);
-  return {world,state,move,follow,travel,act,get report(){return report;},get data(){return data;},
+  const recording=proof&&{
+    stages:proof.stages,finish:proof.win.combat,
+    // The proof visits each listed stage once. A player can take return links.
+    get stageIndex(){return world.levels.findIndex(l=>l.id===report.level);},
+    preview:(i,t)=>proof.checkpoint(i,t),
+    takeOver(i,t){
+      const next=proof.checkpoint(i,t);
+      if(next.atExit)throw Error('Choose a turn before the exit');
+      enter(next);
+    }
+  };
+  return {world,recording,state,move,follow,travel,act,get report(){return report;},get data(){return data;},
     align:()=>enter(report),walkToExit:()=>{requireRouteMode();enter(extend(report.route));},restart:()=>enter(kit.review())};
 }

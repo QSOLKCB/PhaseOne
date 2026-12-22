@@ -99,6 +99,12 @@ h3{margin:20px 0 9px;font-size:15px}
   #vitals,#rounds{font-size:12px}
   #arsenal{gap:3px}body.inWorld #arsenal button{padding:7px 5px}
 }
+#ember,#recording strong{color:var(--mint)}
+#recording{margin-top:16px;padding:14px;background:#06121e;border-left:3px solid var(--mint)}
+#recording :is(select,input){display:block;margin:6px 0 10px;width:100%;accent-color:var(--mint)}
+#recording select{font:inherit;color:inherit;padding:6px;background:#182f40;border:1px solid #486476}
+#recording p,#point{display:block;color:#c3d9ea;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+#takeOver{border-color:var(--mint);background:#123735}
 </style>
 </head>
 <body>
@@ -134,7 +140,7 @@ h3{margin:20px 0 9px;font-size:15px}
 </div>
 <div id="keys">WASD move · Drag or ← → look · R reset · Esc stop</div>
 <nav>
-  <button id="current" disabled>Black Current</button><button id="tidal" disabled>Tidal Array</button><button id="resume" hidden>Resume</button>
+  <button id="ember" disabled>Ember Line</button><button id="current" disabled>Black Current</button><button id="tidal" disabled>Tidal Array</button><button id="resume" hidden>Resume</button>
   <button id="editor" hidden>From Level-Edit</button>
   <button id="open" disabled>Open JSON</button><button id="example" disabled>Cinder</button><a href="./index.html">Station ↗</a></nav>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -143,6 +149,15 @@ h3{margin:20px 0 9px;font-size:15px}
   <div class="strip"><strong id="phase">CAMPAIGN</strong><button id="closeBoard" aria-label="Close campaign">✕</button></div>
   <h2 id="campaignName"></h2>
   <div id="summary"></div>
+  <section id="recording" hidden aria-label="Agent replay">
+    <strong>018 &nbsp; / &nbsp; VERIFIED AGENT RUN</strong>
+    <p id="finish"></p>
+    <label>Stage<select id="stage"></select></label>
+    <label>Stage turn<input type="range" id="scrub" min="0" step="1" value="0"></label>
+    <output id="point" for="stage scrub"></output>
+    <div class="strip"><button id="takeOver">Take over at this turn</button>
+    <button id="proofSave">Winning journey ↓</button></div>
+  </section>
   <div id="stations"></div>
   <h3 id="destination"></h3>
   <div id="exits"></div>

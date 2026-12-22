@@ -140,3 +140,73 @@ test('blocked movement, lost fights, imports and restarts',async()=>{
   assert.equal(game.report.combat.hp,100);
   assert.equal(game.report.combat.ammo[0].mag,6);
 });
+
+test('Ember Line accepts every live takeover and preserves a separate winning proof',async()=>{
+  const {openExpedition}=await import('../src/web/campaign.mjs');
+  const source=JSON.parse(readFileSync('src/web/ember.expedition.json'));
+  const game=await openExpedition(wasm,source);
+  const {recording:r}=game;
+  assert.deepEqual([r.finish.turns,r.finish.hp,r.finish.kills,r.finish.spent],[155,5,15,34]);
+  assert.deepEqual(r.stages.map(s=>s.count),[48,56,51]);
+  assert.equal(game.report.combat.turns,0);
+  for(const [i,s] of r.stages.entries()){
+    for(let t=0;t<s.count;t++){
+      const before=game.report;
+      const preview=r.preview(i,t);
+      assert.equal(game.report,before);
+      assert.equal(preview.combat.turns,s.first+t);
+      game.recording.takeOver(i,t);
+      assert.deepEqual(game.report,preview);
+      const {x,z}=game.state();
+      assert.deepEqual([x,z].map(mm=>Math.floor(mm/2000)),preview.at);
+    }
+    assert.throws(()=>r.takeOver(i,s.count),/before the exit/);
+  }
+  r.takeOver(1,0);
+  const arrival=game.report.combat;
+  assert.equal(arrival.hp,59);
+  assert.equal(arrival.slot,1);
+  assert.deepEqual(arrival.ammo,[{mag:4,reserve:24},{mag:3,reserve:4}]);
+  game.act('1');game.act('s0');
+  assert.deepEqual(game.report,r.preview(1,1));
+  game.act('2');
+  assert.equal(game.report.combat.slot,1);
+  assert.equal(r.preview(1,1).combat.slot,0);
+  assert.deepEqual(r.preview(2,51).journey,source.journey);
+  const clone=()=>JSON.parse(JSON.stringify(source));
+  const stale=clone(),incomplete=clone(),forged=clone(),bad=clone();
+  stale.world.name='revised';
+  incomplete.journey.legs.at(-1).actions=incomplete.journey.legs.at(-1).actions.slice(0,-1);
+  forged.hp=999;
+  bad.journey.legs.at(-1).actions+='.';
+  for(const broken of [stale,incomplete,forged,bad])
+    await assert.rejects(openExpedition(wasm,broken));
+  assert.throws(()=>r.takeOver(0,-1));
+  assert.throws(()=>r.takeOver(0,1.5));
+  assert.throws(()=>r.takeOver(3,0));
+});
+
+test('the recording selector follows the level through return links, even on a fourth visit',async()=>{
+  const {openExpedition}=await import('../src/web/campaign.mjs');
+  const {WorldBuilder}=await import('../src/web/level-edit.mjs');
+  const source=JSON.parse(readFileSync('src/web/ember.expedition.json'));
+  source.world.links.push({from:'bay2',to:'bay1',requires:[]});
+  source.journey.base=(await WorldBuilder.prepare(source.world)).base;
+  const game=await openExpedition(wasm,source);
+  const walk=()=>{
+    for(const step of game.report.route){
+      const angle='NESW'.indexOf(step)*900;
+      for(let i=0;i<40;i++)game.move(1,0,angle-game.state().yaw);
+    }
+    assert(game.report.atExit);
+  };
+  game.recording.takeOver(1,game.recording.stages[1].count-1);
+  walk();
+  game.travel('bay1');
+  assert.equal(game.recording.stageIndex,0);
+  walk();
+  game.travel('bay2');
+  assert.equal(game.report.journey.legs.length,4);
+  assert.equal(game.recording.stageIndex,1);
+  assert.equal(game.recording.preview(game.recording.stageIndex,0).level,'bay2');
+});

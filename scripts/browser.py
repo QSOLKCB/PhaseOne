@@ -333,6 +333,38 @@ def frontline(url):
     print('LE-017 verified combat, reload, weapon selection, return inventory and offline win')
 
 
+def expedition(url):
+    for tag,path in [('served',url+'relay.html?ember'),
+                     ('offline',(BUILD/'PhaseOne-Relay-Lab.html').resolve().as_uri())]:
+        request('/url',{'url':path})
+        if tag=='offline':
+            wait_for("document.querySelector('#name').textContent==='Cinder Exchange'")
+            file_id=next(iter(request('/element',{'using':'css selector','value':'#file'}).values()))
+            request('/element/'+file_id+'/value',{'text':str(Path('src/web/ember.expedition.json').resolve())})
+        wait_for("document.querySelector('#dispatch').open && !document.querySelector('#recording').hidden")
+        assert js("return document.querySelector('#finish').textContent.includes('155 turns')")
+        js("const s=document.querySelector('#stage');s.selectedIndex=1;s.dispatchEvent(new Event('change'))")
+        assert js("return document.querySelector('#point').textContent.includes('59 HP')")
+        js("const s=document.querySelector('#scrub');s.value=s.max;s.dispatchEvent(new Event('input'))")
+        assert js("return document.querySelector('#takeOver').disabled")
+        js("const s=document.querySelector('#scrub');s.value=1;s.dispatchEvent(new Event('input'))")
+        assert js("return document.querySelector('#point').textContent.includes('Swift 3/24')")
+        capture('ember-review-'+tag)
+        js("document.querySelector('#takeOver').click()")
+        wait_for("document.querySelector('#name').textContent==='Foundry 43' && !document.querySelector('#dispatch').open")
+        assert js("return document.querySelector('#turns').textContent.includes('Turn 49 ')")
+        assert js("return document.querySelector('#rounds').textContent.includes('3 / 24')")
+        js("window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit2'}))")
+        assert js("return document.querySelector('#rounds').textContent.includes('Tern')")
+        if tag=='offline':
+            assert js("return performance.getEntriesByType('resource').every(e=>!e.name.startsWith('http'))")
+        else:
+            pair=json.loads(js("return localStorage.getItem('phaseone:relay:1:/PhaseOne/relay.html')"))
+            assert pair['journey']['legs'][1]['actions']=='1s02'
+        capture('ember-takeover-'+tag)
+    print('LE-018 verified a stage takeover and independent play on Pages path and offline')
+
+
 if __name__=="__main__":
     # Only expose the built site, mounted under the project path used on Pages.
     site=TemporaryDirectory()
@@ -360,6 +392,7 @@ if __name__=="__main__":
         relay(url)
         campaign(url)
         frontline(url)
+        expedition(url)
         chamber(url)
         test(url)
         foundry(url)

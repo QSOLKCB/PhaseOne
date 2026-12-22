@@ -60,3 +60,22 @@ Use the pinned tools described in the README. From the repository root run `./sc
 When replay fails, inspect `build/relay.json` for `ok: false`, the failure message and the runs attempted. Each native attempt records its exit code or signal and SHA-256 hashes for the trace, Wasm states, native states and stderr. The archive retains partial output in `build/relay-*-native.states` and raw diagnostics in `build/relay-*-native.stderr`. A launch failure can leave both files empty.
 
 Cinder Exchange and The Switchback are original QSOL-IMC Level-Edit examples under Apache-2.0. Regenerate from Level-Edit revision ae0451e481b26d2487083fa48de3b2eed4b77fa5 with `bun tools/check.cjs --phaseone examples/cinder.plan.json` and `bun tools/check.cjs --phaseone examples/lock.plan.json`. Runtime geometry is generated here from the grids. The renderer reuses the vendored MIT Three.js r169.
+
+## LE-018 · Ember Line
+
+Open **Ember Line** in Relay Lab or use `relay.html?ember`. The offline edition includes the same campaign. The campaign board opens with the verified agent recording. Close the board to play from spawn. Press **Campaign** to return.
+
+1. Pick a stage. Drag **Stage turn** to see the agent's tile, health, both ammunition stores and last events. The preview leaves your active position and local save alone.
+2. Choose **Take over at this turn** to replace your local journey with a playable prefix. Save your previous journey first. Turn zero is arrival. The exit turn is available for inspection only.
+3. In stage two, turn one includes a switch to Swift and a shot. You should see 3 rounds loaded and 24 in reserve at campaign turn 49. Switch back to Tern, play on, then export the world and journey to continue in Level-Edit.
+4. **Winning journey** downloads the original proof even after a different playthrough. An ordinary saved world and journey restore the player's progress. Reopen the expedition to access the reference run again.
+
+### Generate a different run
+
+In [Level-Edit](https://github.com/QSOLKCB/Level-Edit/blob/main/DESIGN.md), open **World Builder → Autonomous Architect**. Choose a budget, generate candidates and save an **Expedition JSON** file. In Relay Lab choose **Open JSON**. Use the compact expedition under 100,000 bytes. Keep the full search evidence separately.
+
+An `le-expedition/1` wraps a combat world and a complete revision-bound journey with 2–4 stages in order. The shared Level-Edit verifier checks every action before any checkpoint is offered. The Wasm player checks each stage walk and every takeover against the grid. The existing C99 core still owns physical movement. The JavaScript adapter owns discrete combat, preview and transfers. No inference service is required.
+
+The checked-in example comes from Ember Line seed 42, trial 2. Agent 102 wins in 155 turns with 5 HP, 15 kills and 34 shots. This is one demonstrated clear. The six simulations used for ranking give no guarantee for other tactics.
+
+To compare the fixtures, run `python3 tools/relay.py` in the paired Level-Edit checkout. Compare its build/level-edit.mjs and examples/ember.expedition.json with src/web/ in PhaseOne. After `./scripts/build.sh`, run `node scripts/relay-test.mjs`, `node --test tests/campaign.test.mjs` and `python3 scripts/browser.py`. The parity receipt includes translated Ember Line routes and the expedition SHA-256. Campaign tests exercise every live takeover, stale worlds, incomplete journeys and illegal suffixes.
