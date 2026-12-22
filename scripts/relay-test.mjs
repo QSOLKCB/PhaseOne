@@ -4,12 +4,13 @@ import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {openLevel,fromFragment} from '../src/web/relay.mjs';
+import {visitMaps} from '../src/web/campaign.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const receipt={head:process.env.PHASEONE_HEAD_SHA,node:process.version,runs:[]};
 
-async function replay(module,name){
-  const raw=readFileSync(name),data=fromFragment('#le='+raw.toString('base64'));
+async function replay(module,name,raw=readFileSync(name),key){
+  const data=fromFragment('#le='+raw.toString('base64'));
   const inputs=[Buffer.from([data.rows[0].length,data.rows.length,'NESW'.indexOf(data.spawn[2])]),Buffer.from(data.rows.join(''))];
   const states=[];
   const player=await openLevel(module,data,(input,out)=>{
@@ -17,7 +18,7 @@ async function replay(module,name){
     states.push(Buffer.from(new Uint8Array(out.buffer,out.byteOffset,24)));
   });
   assert.equal(player.state().tick,0);
-  const trace=Buffer.concat(inputs),bytes=Buffer.concat(states),stem='build/relay-'+data.rows.length;
+  const trace=Buffer.concat(inputs),bytes=Buffer.concat(states),stem='build/relay-'+(key??data.rows.length);
   writeFileSync(stem+'.bin',trace);
   writeFileSync(stem+'-wasm.states',bytes);
 
@@ -66,6 +67,14 @@ try{
   const module=await WebAssembly.compile(wasm);
   for(const name of ['src/web/cinder.phaseone.json','tests/switchback.phaseone.json'])
     await replay(module,name);
+  const source=readFileSync('src/web/tide.world.json');
+  receipt.world=sha(source);
+  for(const {id,map} of JSON.parse(source).levels){
+    for(const [visit,data] of Object.entries(visitMaps(map))){
+      const key='tide-'+id+'-'+visit;
+      await replay(module,key,Buffer.from(JSON.stringify(data)),key);
+    }
+  }
   await checkClearance(module);
   receipt.ok=true;
 }catch(error){

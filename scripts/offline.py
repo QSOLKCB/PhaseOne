@@ -21,7 +21,8 @@ def pack(name='Breakwater', entry='index.html', script='station.js', model='tide
         output=ROOT/'build'/'PhaseOne-Relay-Lab.html'
     modules={'three':data('text/javascript',(DIST/'vendor/three.module.min.js').read_bytes())}
     resources={path:data(mime,(DIST/path).read_bytes()) for path,mime in (
-        [('relay.wasm','application/wasm'),('cinder.phaseone.json','application/json')]
+        [('relay.wasm','application/wasm'),('cinder.phaseone.json','application/json'),
+         ('tide.world.json','application/json')]
         if name=='Relay-Lab' else [
         ('phaseone.wasm','application/wasm'),(name.lower()+'.bin','application/octet-stream'),
         (model,'model/gltf-binary')])}
@@ -61,6 +62,8 @@ def pack(name='Breakwater', entry='index.html', script='station.js', model='tide
             raise ValueError('Unpacked dependency '+leftover)
     notices='Three.js r169 • inlined loader imports\n'+(DIST/'vendor/LICENSE').read_text()
     notices+='\nQSOL-IMC • PhaseOne • Apache-2.0\n'+(DIST/'LICENSE').read_text()
+    if name=='Relay-Lab':
+        notices+='\n'+(DIST/'NOTICE.txt').read_text()
     output.write_bytes((page+'\n<!-- '+notices.replace('--','- -')+' -->\n').encode())
     print(hashlib.sha256(output.read_bytes()).hexdigest(),output.name)
 

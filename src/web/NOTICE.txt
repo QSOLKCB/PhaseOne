@@ -3,3 +3,7 @@ Copyright 2026 QSOL-IMC. Original source and geometry under Apache-2.0 (LICENSE)
 Three.js r169 including GLTFLoader, Reflector and BufferGeometryUtils
 Copyright 2010–2024 three.js authors. MIT licence in vendor/LICENSE.
 Relay Lab · Original QSOL-IMC geometry and translated Level-Edit maps, Apache-2.0.
+Level-Edit LE-016 · Copyright 2026 QSOL-IMC · Apache-2.0
+https://github.com/QSOLKCB/Level-Edit/tree/a1fea04187f612260651e0f5a19c2c3e3295b6f2
+level-edit.mjs adapts the map compiler, translator, canonical serializer and World Builder for ES modules.
+The Tidal Array world and example journey come from the same revision.
