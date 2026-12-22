@@ -10,7 +10,8 @@
 | **PHASEONE-001 — Native-to-Browser Proof** | One C99 simulation built native + WASM; WebGL 2 FPS room; collision/target hit; canonical replay evidence | All G1–G7 in [PHASEONE-001](PHASEONE-001.md) executed and satisfied |
 | **[PHASEONE-002 — The Breakwater](PHASEONE-002.md)** | Single-platform mission, Blender asset production, Three.js presentation and C99 relay controls | Reference voyage, native/WASM parity, browser evidence and owner playthrough |
 | **[PHASEONE-003 — The Foundry](PHASEONE-003.md)** | Interconnected casting works, sentry combat, pump interlocks, Warden and final pour | Native and web replay, browser checks and owner playthrough |
-| **PHASEONE-004 — World and Mod Foundations** | Asset pipeline, level authoring, spatial streaming experiments, explicit mod data contracts | Reproducible asset builds and isolated, documented mod-loading tests |
+| **[PHASEONE-004 — Rainline](RAINLINE.md)** | Five seeded outdoor sectors, linked Level-Edit campaign, Foundry equipment and Godot 4 project | Native/Wasm replays, browser and Godot campaign checks, owner playthrough |
+| **World and Mod Foundations · proposed** | Asset pipeline, level authoring, spatial streaming experiments, explicit mod data contracts | Reproducible asset builds and isolated, documented mod-loading tests |
 | **PHASEONE-005 — Advanced Browser Capabilities** | Evaluate WebGPU, worker isolation, performance, and optional native graphics | Measured comparison with WebGL 2 baseline; add only demonstrated wins |
 
 ## Decision gates
@@ -27,6 +28,6 @@ The Breakwater explores the art pipeline and a short objective loop ahead of ful
 
 ## Ideas explicitly postponed
 
-Vehicles, a larger world, AI factions, more advanced physics, WebGPU, WASM threads, memory64, moddable campaigns, a native rendered client, and deep integration with VANILLAJS or other QSOL-IMC research may be explored **after** the first demonstrator establishes a trusted foundation.
+Vehicles, seamless world streaming, AI factions, more advanced physics, WebGPU, WASM threads, memory64, moddable campaigns, a native renderer for the C99 core, and deep integration with VANILLAJS or other QSOL-IMC research may be explored **after** the first demonstrator establishes a trusted foundation.
 
 Do not mistake a roadmap item for a committed delivery schedule or completed capability.

@@ -119,11 +119,15 @@ int rn_load(void){
     }
     if(a[SITE]>=5||a[SLOT]>=9||a[STATUS]!=PLAY||a[POWER]>7||a[CACHE]>7||
        a[HP]<1||a[HP]>100||a[PASSES]>31||a[DELAY]>60||abs_i(a[X])>25000||abs_i(a[Z])>25000)return 0;
+    /* Each sector consumes the pass earned at the previous arch. */
+    static const int valid_masks[5][2]={{0,0},{1,5},{1,3},{7,7},{15,15}};
+    if(a[PASSES]!=valid_masks[a[SITE]][0]&&a[PASSES]!=valid_masks[a[SITE]][1])return 0;
     for(int i=0;i<9;i++){
         if(a[MAG+i]>caps[i]||a[STOCK+i]>reserves[i]+15*caps[i])return 0;
         int *b=a+BOTS+i*STRIDE;
         for(int j=0;j<STRIDE;j++)if(abs_i(b[j])>25000)return 0;
-        if(b[HEALTH]<0||b[HEALTH]>14||b[WIND]<0||b[CLOCK]<0)return 0;
+        int max_hp=life[roles[a[SITE]][i]]+(a[SITE]==4&&i==8?9:0);
+        if(b[HEALTH]<0||b[HEALTH]>max_hp||b[WIND]<0||b[WIND]>76||b[CLOCK]<0||b[CLOCK]>160)return 0;
     }
     for(int i=0;i<WORDS;i++)s[i]=a[i];
     rn_land(seed,s[SITE]);

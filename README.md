@@ -4,9 +4,11 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Native and WebAssembly proof](https://github.com/QSOLKCB/PhaseOne/actions/workflows/ci.yml/badge.svg)](https://github.com/QSOLKCB/PhaseOne/actions/workflows/ci.yml)
-![Milestone: PHASEONE-003](https://img.shields.io/badge/milestone-PHASEONE--003-orange)
+![Milestone: PHASEONE-004](https://img.shields.io/badge/milestone-PHASEONE--004-orange)
 
 ### Play in your browser
+
+[**Rainline · PHASEONE-004**](https://qsolkcb.github.io/PhaseOne/rainline.html) · Restore fifteen transmitters across five seeded outdoor sectors. Choose your route through Copper Fen and White Ridge, then take the warning to Storm Crown. Press **Tab** for the nine-weapon Field Armoury. [Godot 4 project](https://qsolkcb.github.io/PhaseOne/Rainline-Godot.zip) · [Controls, procedural terrain and offline build](docs/RAINLINE.md)
 
 [**The Breakwater**](https://qsolkcb.github.io/PhaseOne/) · [**The Foundry**](https://qsolkcb.github.io/PhaseOne/foundry.html) · [**Training Chamber**](https://qsolkcb.github.io/PhaseOne/chamber.html)
 

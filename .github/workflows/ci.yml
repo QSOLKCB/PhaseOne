@@ -48,6 +48,17 @@ jobs:
         env:
           PHASEONE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node scripts/rainline-test.mjs
+      - name: Verify the packaged Rainline campaign in Godot 4.5.1
+        run: |
+          release=Godot_v4.5.1-stable_linux.x86_64
+          curl -fsSL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/$release.zip" -o "$RUNNER_TEMP/godot.zip"
+          echo "02ec53d1cc7dbb9cc6355393c61b9ab43d1244751a124f10248a4802830788cd  $RUNNER_TEMP/godot.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          unzip -q dist/Rainline-Godot.zip -d "$RUNNER_TEMP/rainline"
+          cp tests/rainline-tour.gd "$RUNNER_TEMP/rainline/"
+          timeout 100 "$RUNNER_TEMP/$release" --headless --path "$RUNNER_TEMP/rainline" --fixed-fps 60 --script rainline-tour.gd -- reverse 2>&1 | tee build/rainline-godot.log
+          grep -F 'RAINLINE CLEAR' build/rainline-godot.log
+          ! grep -F 'ERROR:' build/rainline-godot.log
       - name: Verify missions and translated levels in Chrome
         run: python3 scripts/browser.py
       - name: Archive source-pinned evidence (success or failure)

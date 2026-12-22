@@ -34,6 +34,8 @@ var arsenal := Armoury.new()
 var resume_after_rack := false
 var rain := MultiMeshInstance3D.new()
 var hud := Label.new()
+var chart = preload("res://chart.gd").new()
+var briefing := Label.new()
 var hint := Label.new()
 var state: Dictionary
 var bots := []
@@ -101,6 +103,17 @@ func _ready():
     atmosphere()
     var layer := CanvasLayer.new()
     add_child(layer)
+    chart.game=self
+    layer.add_child(chart)
+    layer.add_child(briefing)
+    briefing.position=Vector2(38,235)
+    briefing.add_theme_font_size_override("font_size",23)
+    var banner=StyleBoxFlat.new()
+    banner.bg_color=Color("061924e9")
+    banner.border_color=Color("ffb359")
+    banner.border_width_left=5
+    banner.set_content_margin_all(28)
+    briefing.add_theme_stylebox_override("normal",banner)
     for l in [hud,hint,routes]:
         layer.add_child(l)
         l.add_theme_font_size_override("font_size",19)
@@ -215,6 +228,13 @@ func load_site():
     var site := site_id()
     land_huts.clear()
     field.load_site(site)
+    for i in 68:
+        var angle=TAU*i/68
+        var hill=MeshInstance3D.new()
+        hill.mesh=art.basalt
+        hill.position=Vector3(sin(angle)*350,-23,cos(angle)*350)
+        hill.scale=Vector3(43,27+(17*i+int(campaign.seed)+site*7)%38,45)
+        land.add_child(hill)
     posts.clear()
     crates.clear()
     arch=field.points[3][1]
@@ -637,6 +657,19 @@ func _physics_process(dt):
     if state.hp<=0: capture(false)
 
 func _process(dt):
+    chart.visible=not arsenal.open
+    if chart.visible: chart.queue_redraw()
+    briefing.visible=not active and not arsenal.open and not choosing
+    if briefing.visible:
+        var title="RAINLINE    /    "+campaign.levels[site_id()].name.to_upper()
+        var line="Follow the road north. Power three transmitters.\nClear the drones, then use the lime arch."
+        if state.won:
+            title="ON THE AIR    /    15 TRANSMITTERS ONLINE"
+            line="The coastal sirens answer. The last convoy is clear."
+        elif state.hp<=0:
+            title="SIGNAL LOST"
+            line="Load your last checkpoint or begin again."
+        briefing.text=title+"\n\n"+line
     notice-=dt
     hit_mark=maxf(0,hit_mark-dt)
     damage=maxf(0,damage-dt)

@@ -122,10 +122,15 @@ async function boot(){
     weapons.loadout.splice(0,9,...structuredClone(c.loadout));
     site();view.yaw=c.yaw;view.pitch=c.pitch;tell('Checkpoint restored');return true;
   }
-  function resume(){if(restore())play();else $('message').textContent='No compatible checkpoint';}
+  function resume(){if(restore())play();
+    else{
+      $('resume').hidden=true;
+      $('message').textContent='No compatible checkpoint';
+    }}
   function start(){
     if(mode==='pause'){play();return;}
     if(!$('seed').reportValidity())return;
+    if(checkpoint?.base===world.base&&!confirm('Replace your Rainline checkpoint with a new campaign?'))return;
     reset($('seed').valueAsNumber);save();play();
   }
   $('start').onclick=start;$('resume').onclick=resume;$('save').onclick=save;
@@ -134,10 +139,6 @@ async function boot(){
   $('options').onclick=()=>$('settings').showModal();
   $('seed').oninput=()=>$('number').textContent=$('seed').value;
   $('roll').onclick=()=>{$('seed').value=crypto.getRandomValues(new Uint32Array(1))[0];$('seed').oninput();};
-  function equip(i){
-    if(i<0||i>=9)return;
-    w.rn_step(0,0,0,0,0,0,i+1,0);state=stateView();weapons.equip(i);
-  }
   function finish(id){weapons.item.swatches=id;weapons.equip(weapons.slot);}
   function rack(){
     show('rack');
@@ -213,17 +214,26 @@ async function boot(){
   addEventListener('keyup',e=>keys.delete(e.code));
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onwheel=e=>{if(mode==='play')input.slot=1+(state[4]+(e.deltaY>0?1:8))%9;};
+  // A second mouse button changes the button mask without a new pointerdown.
+  // Listen for that edge too, so firing while holding focus works both ways.
+  document.addEventListener('mousedown',e=>{
+    if(mode!=='play'||document.pointerLockElement!==canvas||e.target!==canvas)return;
+    if(e.button===0){input.fire=true;input.flags|=1;}
+    if(e.button===2)input.aim=true;
+  });
+  document.addEventListener('mouseup',e=>{
+    if(e.button===0)input.fire=false;
+    if(e.button===2)input.aim=false;
+  });
   canvas.onpointerdown=e=>{
     if(mode!=='play')return;
-    if(document.pointerLockElement===canvas){
-      if(e.button===0){input.fire=true;input.flags|=1;}
-      if(e.button===2)input.aim=true;
-    }else{
+    if(document.pointerLockElement!==canvas){
       canvas.setPointerCapture(e.pointerId);
       mouse={x:e.clientX,y:e.clientY,id:e.pointerId};
       if(e.button===2)input.aim=true;
     }
   };
+  addEventListener('pointercancel',release);
   addEventListener('pointerup',e=>{
     if(e.button===0)input.fire=false;
     if(e.button===2)input.aim=false;
