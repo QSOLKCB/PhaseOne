@@ -87,7 +87,7 @@ export function buildLab(data){
         part(color,x+.95*a,1.7,z+.95*b,.12,3.4,.12,true,t);
     }
   }));
-  let [x,z]=data.spawn.map(n=>n/1000);
+  let [x,z]=(data.origin||data.spawn).map(n=>n/1000);
   for(const step of data.route){
     const dx=Number(step==='E')-Number(step==='W'),dz=Number(step==='S')-Number(step==='N');
     for(const k of [.45,1,1.55])part(mint,x+k*dx,.018,z+k*dz,.075+.22*Math.abs(dx),.018,.075+.22*Math.abs(dz),true,'guide');
@@ -107,7 +107,7 @@ export function buildLab(data){
   const need=(data.rows.some(r=>r.includes('a'))?1:0)|(data.rows.some(r=>r.includes('b'))?2:0);
   return {scene,need,update(camera,mask,show){
     lamp.position.copy(camera.position);
-    guide.visible=show;
+    if(guide)guide.visible=show;
     for(const [mesh,t] of gates)mesh.visible=!unlocked(t,mask);
     for(const [mesh,t] of pads)mesh.visible=t==='E'?unlocked(t,mask):!unlocked(t,mask);
     for(const [label,t] of labels)label.visible=t==='E'||!unlocked(t,mask);

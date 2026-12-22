@@ -47,13 +47,48 @@ footer,#actions,nav{gap:5px}
 #pad{bottom:110px}
 }
 @media(max-height:520px){#pad{bottom:69px}#result{margin-top:2px}}
+#brand,#progress{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+[hidden]{display:none!important}
+#progress,#summary,#storage,.station small,#exits small{font:12px/1.5 ui-monospace,monospace;color:#b7ccdc}
+#tidal,#board,#resume{color:var(--mint);border-color:#6ff4db80}
+#actions,nav{gap:5px}
+#keys{flex:1;text-align:center}
+body.inWorld #keys{display:none}
+body.inWorld button{padding:9px 11px}
+dialog{width:min(590px,92vw);max-height:89dvh;color:inherit;background:linear-gradient(140deg,#112838,#071420 76%);padding:clamp(15px,3vw,28px);border:1px solid #486476;border-top:3px solid var(--mint);box-shadow:0 24px 90px #010609bb}
+dialog::backdrop{background:#010a13a8;backdrop-filter:blur(4px)}
+.strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+#closeBoard{padding:5px 10px}
+h2{font-size:clamp(23px,4vw,36px);letter-spacing:-.05em;margin:4px 0}
+h2,h3,.station,#exits button{overflow-wrap:anywhere}
+#stations{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:19px}
+.station{min-width:0;background:#182f40;padding:10px;border-left:2px solid #41576a}
+.station.active{border-color:var(--gold);background:#3a3027}
+.station b,.station small,#exits small{display:block}
+.station.done small,#exits small{color:var(--mint)}
+h3{margin:20px 0 9px;font-size:15px}
+#exits{display:grid;gap:6px}
+#exits button{text-align:left;display:flex;align-items:center;gap:12px;justify-content:space-between}
+#exits button:disabled{opacity:.75;background:#071523;color:#b7ccdc}
+#exits button:disabled small{color:var(--gold)}
+#exits button.recommended{border-color:var(--mint);background:#123735}
+#storage{margin:16px 0 8px}
+.tools{justify-content:flex-start;border-top:1px solid #355065;padding-top:14px}
+#restart{margin-left:auto;color:var(--gold)}
+@media(max-width:930px),(max-height:520px){
+  body.inWorld button,button,nav a{font-size:10px;padding:7px 6px}
+  #progress,#summary,.station small,#storage,#exits small{font-size:10px}
+  #stats{flex-wrap:wrap}footer{justify-content:center}
+  .station{font-size:12px;padding:7px}#restart{margin:0}
+}
+@media(pointer:coarse){#pad{bottom:calc(var(--bar,100px) + var(--edge) + 8px)}}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="Relay Lab, drag to look"></canvas>
-<header><strong>PHASEONE &nbsp; / &nbsp; RELAY LAB</strong>
+<header><strong id="brand">PHASEONE &nbsp; / &nbsp; RELAY LAB</strong>
 <h1 id="name">Loading level…</h1>
-<div id="place"></div><div id="result" role="status"></div></header>
+<div id="place"></div><div id="result" role="status"></div><div id="progress" hidden></div></header>
 <aside><canvas id="map" aria-label="Level map, north up"></canvas><div id="stats"></div></aside>
 <div id="sight"></div>
 <div id="notice" role="alert" hidden></div>
@@ -64,12 +99,30 @@ footer,#actions,nav{gap:5px}
 <footer>
 <div id="actions">
   <button id="run" disabled>▶ Run route</button><button id="reset" disabled>Reset</button>
+  <button id="skip" hidden>To exit</button>
+  <button id="board" hidden>Campaign</button>
   <button id="trail" aria-pressed="true">Guide</button>
 </div>
 <div id="keys">WASD move · Drag or ← → look · R reset · Esc stop</div>
-<nav><button id="open" disabled>Open level</button><button id="example" disabled>Cinder</button><a href="./index.html">Station ↗</a></nav>
+<nav>
+  <button id="tidal" disabled>Tidal Array</button><button id="resume" hidden>Resume</button>
+  <button id="editor" hidden>From Level-Edit</button>
+  <button id="open" disabled>Open JSON</button><button id="example" disabled>Cinder</button><a href="./index.html">Station ↗</a></nav>
 <input id="file" type="file" accept=".json,application/json" hidden>
 </footer>
+<dialog id="dispatch" aria-labelledby="campaignName">
+  <div class="strip"><strong id="phase">CAMPAIGN</strong><button id="closeBoard" aria-label="Close campaign">✕</button></div>
+  <h2 id="campaignName"></h2>
+  <div id="summary"></div>
+  <div id="stations"></div>
+  <h3 id="destination"></h3>
+  <div id="exits"></div>
+  <div id="storage" role="status"></div>
+  <div class="strip tools">
+    <button id="exportJourney">Save journey ↓</button><button id="exportWorld">World JSON ↓</button>
+    <button id="restart">Restart campaign</button>
+  </div>
+</dialog>
 <script type="module" src="./lab.js"></script>
 </body>
 </html>

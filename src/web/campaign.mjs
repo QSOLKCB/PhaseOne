@@ -1,0 +1,91 @@
+// QSOL-IMC · Apache-2.0. LE-016 owns travel and saves. C99 owns physical movement.
+import {WorldBuilder,phaseOne} from './level-edit.mjs';
+import {openLevel} from './relay.mjs';
+
+const cell=mm=>Math.floor(mm/2000);
+const heading=d=>'NESW'.indexOf(d)*900;
+
+// An exit requires every relay, so a return visit always has all gates open.
+// Make that grid explicit for both native and Wasm proof, keeping the original
+// geometry for rendering. Survey constraints apply to the original map.
+export function visitMaps(map){
+  const first=phaseOne(map);
+  const rows=first.rows.map(row=>row.replace(/[abAB]/g,'.'));
+  const again=phaseOne({format:'le/1',name:first.name,rooms:first.rooms,rows});
+  return {first,again};
+}
+
+export async function openCampaign(module,world,journey){
+  const kit=await WorldBuilder.prepare(world);
+  const initial=kit.review(journey);
+  const maps=new Map();
+  for(const {id,map} of world.levels){
+    const {first,again}=visitMaps(map);
+    maps.set(id,{first:await openLevel(module,first),again:await openLevel(module,again)});
+  }
+
+  let report,player,carried,data,autoTick;
+  function state(){
+    const s=player.state();
+    return {...s,mask:s.mask|carried};
+  }
+  function checkPosition(next){
+    const s=state();
+    if(cell(s.x)!==next.at[0]||cell(s.z)!==next.at[1]||Boolean(s.won)!==next.atExit||
+       s.mask!==next.progress.find(p=>p.id===next.level).relays)
+      throw Error('Relay Lab and World Builder disagree on '+next.level);
+  }
+
+  // A journey is a walk, never a caller-supplied mask or position. Replay
+  // the current leg in C, snapping sub-tile movement to the recorded cell.
+  function enter(next){
+    const level=maps.get(next.level),record=next.progress.find(p=>p.id===next.level);
+    player=record.visits>1?level.again:level.first;
+    carried=record.visits>1?record.relays:0;
+    player.reset();
+    for(const d of next.journey.legs.at(-1).walk){
+      player.move(1,0,heading(d)-player.state().yaw);
+      for(let i=1;i<40;i++)player.move(1,0,0);
+    }
+    checkPosition(next);
+    if(next.route)player.move(0,0,heading(next.route[0])-state().yaw);
+    report=next;
+    autoTick=0;
+    data={...level.first.data,route:next.route,origin:next.at.map(n=>n*2000+1000)};
+  }
+  function extend(suffix){
+    const legs=report.journey.legs.slice(),last=legs.pop();
+    legs.push({...last,walk:last.walk+suffix});
+    return kit.review({...report.journey,legs});
+  }
+  function travel(to){
+    if(!report.exits.some(e=>e.to===to&&e.open))throw Error('Connection locked');
+    enter(kit.review({...report.journey,legs:[...report.journey.legs,{level:to,walk:''}]}));
+  }
+  function move(forward,right,turn){
+    if(report.atExit)return;
+    player.move(forward,right,turn);
+    const s=state(),dx=cell(s.x)-report.at[0],dz=cell(s.z)-report.at[1];
+    if(!dx&&!dz)return;
+    // rl_step resolves X before Z, even if both boundaries cross on one tick.
+    const suffix=(dx>0?'E':dx<0?'W':'')+(dz>0?'S':dz<0?'N':'');
+    try{
+      const next=extend(suffix);
+      checkPosition(next);
+      report=next;
+    }catch(error){
+      enter(report);
+      throw error;
+    }
+  }
+  function follow(){
+    if(report.atExit)return;
+    const d=data.route[Math.floor(autoTick/40)];
+    if(!d)throw Error('Route ended before exit');
+    move(1,0,heading(d)-state().yaw);
+    autoTick++;
+  }
+  enter(initial);
+  return {world,state,move,follow,travel,get report(){return report;},get data(){return data;},
+    align:()=>enter(report),walkToExit:()=>enter(extend(report.route)),restart:()=>enter(kit.review())};
+}

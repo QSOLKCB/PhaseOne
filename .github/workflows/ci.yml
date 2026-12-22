@@ -43,7 +43,7 @@ jobs:
           PHASEONE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           node scripts/relay-test.mjs
-          node --test tests/relay-evidence.test.mjs
+          node --test tests/relay-evidence.test.mjs tests/campaign.test.mjs
       - name: Verify missions and translated levels in Chrome
         run: python3 scripts/browser.py
       - name: Archive source-pinned evidence (success or failure)

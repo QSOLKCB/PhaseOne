@@ -223,6 +223,66 @@ def relay(url):
     print('Relay Lab verified Pages, file picker, fragment, manual exit, replay and standalone')
 
 
+def campaign(url):
+    path=url+'relay.html?campaign'
+    request('/url',{'url':path})
+    wait_for("document.querySelector('#name').textContent==='Switchyard'")
+    capture('campaign-start')
+    js("document.querySelector('#skip').click()")
+    wait_for("document.querySelector('#dispatch').open")
+    assert js("return document.querySelector('[data-to=beacon]').disabled")
+    capture('campaign-travel')
+    js("document.querySelector('[data-to=pump]').click()")
+    wait_for("document.querySelector('#name').textContent==='Saltwater pumps'")
+    js("document.querySelector('#skip').click();document.querySelector('[data-to=hub]').click()")
+    wait_for("document.querySelector('#result').textContent.startsWith('16 to exit')")
+    request('/refresh',{})
+    wait_for("document.querySelector('#progress').textContent.includes('41 steps')")
+    wait_for("document.querySelector('#stats').textContent.includes('A ✓')")
+    capture('campaign-return')
+
+    # Import an editor checkpoint through the same local slot as Pages. Leave
+    # one step before the last transfer, then let the player finish in C.
+    world=json.loads(Path('src/web/tide.world.json').read_text())
+    journey=json.loads(Path('tests/tide.journey.json').read_text())
+    journey['legs'].pop()
+    journey['legs'][-1]['walk']=journey['legs'][-1]['walk'][:-1]
+    pair=json.dumps(dict(world=world,journey=journey))
+    js("localStorage.setItem('level-edit:world:1:/Level-Edit/',"+json.dumps(pair)+")")
+    request('/refresh',{})
+    wait_for("!document.querySelector('#editor').hidden")
+    js("document.querySelector('#editor').click()")
+    wait_for("document.querySelector('#progress').textContent.includes('102 steps')")
+    js("document.querySelector('#run').click()")
+    wait_for("document.querySelector('#phase').textContent==='CAMPAIGN COMPLETE'")
+    assert js("return document.querySelector('#summary').textContent.startsWith('125 steps')")
+    capture('campaign-complete')
+    js("document.querySelector('#closeBoard').click()")
+    file_id=next(iter(request('/element',{'using':'css selector','value':'#file'}).values()))
+    for source in ['src/web/tide.world.json','tests/tide.journey.json']:
+        request('/element/'+file_id+'/value',{'text':str(Path(source).resolve())})
+        if source.startswith('src/'):
+            wait_for("document.querySelector('#name').textContent==='Switchyard'")
+    wait_for("document.querySelector('#dispatch').open")
+    assert js("return document.querySelector('#name').textContent==='Signal tower'")
+    js("document.querySelector('#closeBoard').click();localStorage.removeItem('level-edit:world:1:/Level-Edit/')")
+    journey['base']='0'*64
+    fragment=base64.b64encode(json.dumps(journey).encode()).decode()
+    request('/url',{'url':path+'#le='+fragment})
+    wait_for("document.querySelector('#notice').textContent.includes('revision')")
+    assert js("return document.querySelector('#name').textContent==='Signal tower'")
+
+    request('/url',{'url':(BUILD/'PhaseOne-Relay-Lab.html').resolve().as_uri()})
+    wait_for("document.querySelector('#name').textContent==='Cinder Exchange'")
+    js("document.querySelector('#tidal').click()")
+    wait_for("document.querySelector('#name').textContent==='Switchyard'")
+    js("document.querySelector('#skip').click();document.querySelector('[data-to=turbine]').click()")
+    wait_for("document.querySelector('#name').textContent==='Turbine hall'")
+    assert js("return performance.getEntriesByType('resource').every(e=>!e.name.startsWith('http'))")
+    capture('campaign-offline')
+    print('LE-016 verified travel, return, local resume, editor import, automatic finish, file pair and offline')
+
+
 if __name__=="__main__":
     # Only expose the built site, mounted under the project path used on Pages.
     site=TemporaryDirectory()
@@ -248,6 +308,7 @@ if __name__=="__main__":
         session="/session/"+value["sessionId"]
         url="http://127.0.0.1:%d/PhaseOne/"%server.server_port
         relay(url)
+        campaign(url)
         chamber(url)
         test(url)
         foundry(url)
