@@ -1,4 +1,5 @@
 // QSOL-IMC · Apache-2.0. Modular service tunnels built from instanced parts.
+import {squad} from './frontline.mjs';
 import * as T from 'three';
 
 export function buildLab(data){
@@ -105,7 +106,9 @@ export function buildLab(data){
   }
   const unlocked=(t,mask)=>t==='E'?mask===need:mask&(t.toUpperCase()==='A'?1:2);
   const need=(data.rows.some(r=>r.includes('a'))?1:0)|(data.rows.some(r=>r.includes('b'))?2:0);
-  return {scene,need,update(camera,mask,show){
+  const updateDrones=squad(scene,box);
+  return {scene,need,update(camera,mask,show,battle,time){
+    updateDrones(camera,battle,time);
     lamp.position.copy(camera.position);
     if(guide)guide.visible=show;
     for(const [mesh,t] of gates)mesh.visible=!unlocked(t,mask);

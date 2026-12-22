@@ -283,6 +283,56 @@ def campaign(url):
     print('LE-016 verified travel, return, local resume, editor import, automatic finish, file pair and offline')
 
 
+def frontline(url):
+    path=url+'relay.html?combat'
+    request('/url',{'url':path})
+    wait_for("document.querySelector('#name').textContent==='Flood dock'")
+    wait_for("document.querySelector('#lock').textContent.includes('runner')")
+    assert js("return document.querySelector('#skip').hidden&&document.querySelector('#run').hidden")
+    capture('combat-dock')
+    js("document.querySelector('#salvo').click()")
+    wait_for("document.querySelector('#rounds').textContent.includes('5 / 12')")
+    js("for(const code of ['KeyF','KeyR','Digit2'])window.dispatchEvent(new KeyboardEvent('keydown',{code}))")
+    wait_for("document.querySelector('#rounds').textContent.includes('Tern')")
+    key='phaseone:relay:1:/PhaseOne/relay.html'
+    def saved():
+        return json.loads(js("return localStorage.getItem('"+key+"')"))
+    assert saved()['journey']['legs'][0]['actions']=='s0s0r2'
+    request('/url',{'url':url+'relay.html?campaign'})
+    wait_for("document.querySelector('#rounds').textContent.includes('Tern')")
+    js("window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit1'}))")
+    assert js("return document.querySelector('#rounds').textContent.includes('6 / 10')")
+    # Editor handoff one tile from the return transfer. Walk the last step
+    # in C, travel manually and check HP and both weapons at the new spawn.
+    pair=saved()
+    pair['journey']=json.loads(Path('tests/current.journey.json').read_text())
+    pair['journey']['legs']=pair['journey']['legs'][:4]
+    pair['journey']['legs'][-1]['actions']=pair['journey']['legs'][-1]['actions'][:-1]
+    js("localStorage.setItem('level-edit:world:1:/Level-Edit/',"+json.dumps(json.dumps(pair))+");"
+       "window.dispatchEvent(new Event('storage'));document.querySelector('#editor').click()")
+    wait_for("document.querySelector('#name').textContent==='Intake ducts'")
+    js("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))")
+    wait_for("document.querySelector('#dispatch').open")
+    js("window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));document.querySelector('[data-to=dock]').click()")
+    wait_for("document.querySelector('#name').textContent==='Flood dock'")
+    assert js("return document.querySelector('#vitals').textContent")=='56 HP'
+    assert js("return document.querySelector('#rounds').textContent.includes('1 / 16')")
+    js("window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit1'}))")
+    assert js("return document.querySelector('#rounds').textContent.includes('1 / 36')")
+    capture('combat-return')
+    request('/url',{'url':(BUILD/'PhaseOne-Relay-Lab.html').resolve().as_uri()})
+    wait_for("document.querySelector('#name').textContent==='Cinder Exchange'")
+    js("document.querySelector('#current').click()")
+    wait_for("document.querySelector('#name').textContent==='Flood dock'")
+    file_id=next(iter(request('/element',{'using':'css selector','value':'#file'}).values()))
+    request('/element/'+file_id+'/value',{'text':str(Path('tests/current.journey.json').resolve())})
+    wait_for("document.querySelector('#phase').textContent==='CAMPAIGN COMPLETE'")
+    assert js("return document.querySelector('#summary').textContent.includes('40 HP')")
+    assert js("return performance.getEntriesByType('resource').every(e=>!e.name.startsWith('http'))")
+    capture('combat-finish')
+    print('LE-017 verified combat, reload, weapon selection, return inventory and offline win')
+
+
 if __name__=="__main__":
     # Only expose the built site, mounted under the project path used on Pages.
     site=TemporaryDirectory()
@@ -309,6 +359,7 @@ if __name__=="__main__":
         url="http://127.0.0.1:%d/PhaseOne/"%server.server_port
         relay(url)
         campaign(url)
+        frontline(url)
         chamber(url)
         test(url)
         foundry(url)

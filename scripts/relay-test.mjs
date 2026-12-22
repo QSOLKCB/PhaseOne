@@ -75,6 +75,14 @@ try{
       await replay(module,key,Buffer.from(JSON.stringify(data)),key);
     }
   }
+  const current=readFileSync('src/web/current.world.json');
+  receipt.combatWorld=sha(current);
+  for(const {id,map} of JSON.parse(current).levels){
+    for(const [visit,data] of Object.entries(visitMaps(map))){
+      const key='current-'+id+'-'+visit;
+      await replay(module,key,Buffer.from(JSON.stringify(data)),key);
+    }
+  }
   await checkClearance(module);
   receipt.ok=true;
 }catch(error){

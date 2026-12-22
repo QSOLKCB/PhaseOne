@@ -86,3 +86,57 @@ test('plan/1 and le/1 mix, and diagonal tile crossings use C axis order',async()
   game.travel('two');
   assert.equal(game.state().mask,0);
 });
+
+const current=JSON.parse(readFileSync('src/web/current.world.json'));
+const win=JSON.parse(readFileSync('tests/current.journey.json'));
+
+test('LE-017 combat replay through C movement, combat turns and transfers',async()=>{
+  const game=await open(undefined,current);
+  assert.throws(()=>game.walkToExit(),/manually/);
+  assert.throws(()=>game.follow(),/manually/);
+  for(const [i,leg] of win.legs.entries()){
+    if(i){
+      const before=game.report.combat;
+      game.travel(leg.level);
+      const after=game.report.combat;
+      for(const k of ['hp','ammo','slot','kills','spent','turns'])assert.deepEqual(after[k],before[k]);
+      if(leg.level==='dock'){
+        assert(after.bots.every(b=>b.hp===0));
+        assert.equal(game.state().mask,1);
+      }
+    }
+    for(const cmd of leg.actions.match(/[stx][0-9ab]|[12NESW.rq]/g)){
+      if('NESW'.includes(cmd)){
+        for(let n=0;n<40;n++)game.move(1,0,'NESW'.indexOf(cmd)*900-game.state().yaw);
+      }else game.act(cmd);
+    }
+    assert.equal(game.report.atExit,true);
+    const resume=await open(game.report.journey,current);
+    assert.deepEqual(resume.report,game.report);
+  }
+  assert.deepEqual(game.report.journey,win);
+  assert.equal(game.report.complete,true);
+  const c=game.report.combat;
+  assert.deepEqual([c.hp,c.kills,c.turns,c.slot],[40,9,131,1]);
+  assert.deepEqual(c.ammo,[{mag:1,reserve:48},{mag:3,reserve:16}]);
+});
+
+test('blocked movement, lost fights, imports and restarts',async()=>{
+  const game=await open(undefined,current);
+  for(let i=0;i<40;i++)game.move(1,0,0);
+  assert.throws(()=>{for(let i=0;i<40;i++)game.move(1,0,0);},/blocking/);
+  assert.equal(game.report.steps,1);
+  for(let i=0;i<14;i++)game.act('.');
+  const end=game.report;
+  assert.equal(end.combat.hp,0);
+  assert.throws(()=>game.act('s0'));
+  assert.throws(()=>game.travel('mill'));
+  game.move(1,0,900);
+  assert.deepEqual(game.report,end);
+  assert.deepEqual((await open(end.journey,current)).report,end);
+  await assert.rejects(open({...win,hp:100},current));
+  await assert.rejects(open(solution,current));
+  game.restart();
+  assert.equal(game.report.combat.hp,100);
+  assert.equal(game.report.combat.ammo[0].mag,6);
+});

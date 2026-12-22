@@ -1,4 +1,4 @@
-# Relay Lab · LE-004 and LE-016
+# Relay Lab · LE-004, LE-016 and LE-017
 
 Relay Lab plays maps authored in [Level-Edit](https://qsolkcb.github.io/Level-Edit/). It is an experimental host with its own level simulation, separate from the three missions. No edits to mission traces or binaries are required.
 
@@ -7,6 +7,17 @@ Relay Lab plays maps authored in [Level-Edit](https://qsolkcb.github.io/Level-Ed
 Select **PhaseOne** in Level-Edit after validation passes. **Open in PhaseOne** encodes compact UTF-8 JSON as base64 in the URL fragment. The fragment can appear in browser history. To stay offline, download the .phaseone.json file and choose **Open JSON** in build/PhaseOne-Relay-Lab.html. The player accepts local files up to 100,000 bytes. No upload service is involved.
 
 Walk with WASD and drag or use the arrow keys to turn. Touch controls appear on coarse pointers. Step on each lit pad to release the corresponding striped gates and reach E. The map is north up. The dotted line shows the checked route from spawn and stays fixed if you deviate. **Guide** hides it. **Run route** restarts and follows the proof. Escape stops replay, R returns to spawn. **Cinder** reloads the included map.
+
+## LE-017 · The Frontline
+
+Choose **Black Current** in Relay Lab or use [the combat launch](https://qsolkcb.github.io/PhaseOne/relay.html?combat) for a fresh campaign. Use **Resume** or `relay.html?campaign` for the last local run. Export both files before replacing the autosave. The first dock runner starts in front of you. Fire twice, reload, then move toward relay A. Visit both branches to open the Arc vault.
+
+- Walk with WASD. Drag or use the arrows to turn. Face a visible drone until its HP appears. Click or tap the view without dragging, press F or use Fire. The most centred drone within roughly 15 degrees is selected. Walls, gates, range and hits use the shared tile rules.
+- Keys 1 and 2 equip Swift S6 and Tern P4. R reloads, X pulses an adjacent target without ammunition, and period waits. The on-screen controls do the same. Each tile crossing, successful shot, pulse, reload or wait advances the encounter one turn. Looking and switching are free. Red optics signal a charged attack. Step back from a runner or move off a heavy's marked tile.
+- Reach E alive. The shortest trail ignores enemies. Automatic travel and exit shortcuts are disabled. The first activation of a relay repairs up to 25 HP and adds one magazine to each reserve. Return visits retain the original unlocks and enemy states. Death or the per-visit turn limit ends play. Use Campaign to restart, or import an earlier journey.
+- Use **From Level-Edit** on the same Pages origin or open a le-world/2 file and its le-journey/2 save in order. **Campaign** exports both documents. World Builder's **From PhaseOne** copies the last local run back. The apps keep separate slots. Saves restore tile-level progress and replay all actions to reconstruct both magazines, reserves, selected weapon, health and the state of each encounter.
+
+The browser campaign adapter uses Level-Edit's deterministic turn rules on top of the existing 60 Hz C99 player. C resolves physical movement. Every X then Z tile crossing is checked against the action history. An occupied tile cancels the crossing and recentres the player on the last accepted tile. The native/Wasm parity archive covers movement and collision layouts. The headless campaign tests cover combat separately, including the full 131-turn Black Current win. Rebuild the pinned ES module with `python3 tools/relay.py` in Level-Edit and compare its build/level-edit.mjs to src/web/level-edit.mjs here. See [NOTICE.txt](../src/web/NOTICE.txt) for provenance.
 
 ## World Builder campaigns
 
@@ -25,7 +36,7 @@ The [LE-016 contract](https://github.com/QSOLKCB/Level-Edit/blob/a1fea04187f6122
 2. On the same GitHub Pages origin and browser profile, **From Level-Edit** reads the editor's local save when present. This takes a copy on demand. PhaseOne never writes the editor's slot. When the browser isolates storage, use the files.
 3. PhaseOne keeps one autosave per Relay Lab page path, updated on tile changes, transfers, restarts and imported journeys. Export both files before switching worlds. Browser storage may be unavailable or cleared. The world and journey documents also work individually with the existing `#le=` base64 fragment when the matching world is active for a journey.
 
-Journeys store the canonical world revision and a list of visits with NESW moves. The verifier replays them to recover the tile, activated relays, passes, visits and completion. The last leg resumes in the C simulation at tile precision. Camera angles, sub-tile offsets and Combat Lab inventory are outside the format. Each journey allows 256 visits and 80,000 moves. Invalid transfers, stale saves, illegal walks, trap branches or an unreachable finale are rejected before a candidate becomes active.
+Journeys store the canonical world revision and a list of visits with NESW moves. The verifier replays them to recover the tile, activated relays, passes, visits and completion. The last leg resumes in the C simulation at tile precision. Camera angles and sub-tile offsets are outside the format. Movement-only worlds have no combat inventory. Each journey allows 256 visits and 80,000 moves. Invalid transfers, stale saves, illegal walks, trap branches or an unreachable finale are rejected before a candidate becomes active.
 
 ### Simulation and evidence
 

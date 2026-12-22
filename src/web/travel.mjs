@@ -1,4 +1,4 @@
-// QSOL-IMC · Apache-2.0. Local saves contain only portable LE-016 documents.
+// QSOL-IMC · Apache-2.0. Local saves contain only portable Level-Edit documents.
 const $=id=>document.getElementById(id);
 const slot='phaseone:relay:1:'+location.pathname;
 const editorSlots=['/Level-Edit/','/Level-Edit/index.html'].map(path=>'level-edit:world:1:'+path);
@@ -41,9 +41,11 @@ export function dispatch(game,update){
   const panel=$('dispatch'),levels=world.levels;
   const name=id=>levels.find(l=>l.id===id).map.name;
   $('campaignName').textContent=world.name;
-  $('phase').textContent=r.complete?'CAMPAIGN COMPLETE':r.atExit?'TRANSFER READY':'CAMPAIGN LOG';
+  const c=r.combat,down=c&&['lost','limit'].includes(c.status);
+  $('phase').textContent=down?(c.status==='lost'?'SIGNAL LOST':'TURN LIMIT'):r.complete?'CAMPAIGN COMPLETE':r.atExit?'TRANSFER READY':'CAMPAIGN LOG';
   $('summary').textContent=r.steps+' steps · '+r.passes.length+'/'+levels.length+' passes · '+
     (r.complete?'Best route '+r.optimalSteps:r.remaining+' steps left');
+  if(c)$('summary').textContent+=' · '+c.hp+' HP · '+c.kills+' down · '+c.turns+' turns';
   $('stations').replaceChildren(...r.progress.map((p,i)=>{
     const item=tag('div','');
     item.className='station'+(p.id===r.level?' active':'')+(p.cleared?' done':'');
@@ -51,7 +53,7 @@ export function dispatch(game,update){
       tag('small',(p.cleared?'✓ ':'○ ')+levels[i].pass+' · '+p.visits+(p.visits===1?' visit':' visits')));
     return item;
   }));
-  $('destination').textContent=r.complete?'Final exit reached · '+name(r.level):
+  $('destination').textContent=down?'Restart or load an earlier journey.':r.complete?'Final exit reached · '+name(r.level):
     r.atExit?'Choose a destination':'Reach E in '+name(r.level)+' to travel';
   $('exits').replaceChildren(...r.exits.map(e=>{
     const b=tag('button',name(e.to));

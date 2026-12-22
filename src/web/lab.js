@@ -1,6 +1,7 @@
 // QSOL-IMC · Apache-2.0
 import * as T from 'three';
 import {openLevel,fromFragment} from './relay.mjs';
+import {action,readout,contacts} from './frontline.mjs';
 import {buildLab} from './lab-scene.mjs';
 import {openCampaign} from './campaign.mjs';
 import {saved,editorSave,persist,dispatch} from './travel.mjs';
@@ -20,6 +21,11 @@ function stop(){
 function progress(save){
   const r=game.report;
   if(save)saveFailed=!persist(game);
+  if(r.combat){
+    if(lastReport?.combat&&lastReport.combat.hp>r.combat.hp)
+      view.animate([{filter:'sepia(1) saturate(4) hue-rotate(-42deg)'},{}],240);
+    readout(game);
+  }
   lastReport=r;
   $('result').textContent=r.complete?'✓ Campaign complete':r.atExit?'✓ Exit reached':
     r.route.length+' to exit · '+r.remaining+' left';
@@ -35,8 +41,14 @@ function show(next,save=false){
   const {name,rows,route}=game.data,world=game.world;
   map.width=rows[0].length*12;map.height=rows.length*12;
   $('name').textContent=name;
-  $('brand').textContent=world?'016   /   '+world.name:'PHASEONE   /   RELAY LAB';
+  const armed=!!game.report?.combat;
+  $('arsenal').hidden=$('battle').hidden=!armed;
+  $('current').hidden=armed;
+  $('run').hidden=armed;
+  $('sight').classList.remove('locked');
+  $('brand').textContent=world?(armed?'017':'016')+'   /   '+world.name:'PHASEONE   /   RELAY LAB';
   $('board').hidden=$('skip').hidden=$('progress').hidden=!world;
+  $('skip').hidden=!world||armed;
   $('reset').hidden=Boolean(world);
   $('resume').hidden=Boolean(world)||!saved();
   $('tidal').hidden=Boolean(world);
@@ -86,6 +98,8 @@ $('file').onchange=()=>{
   });
 };
 const example=async()=>(await fetch('./cinder.phaseone.json')).json();
+const current=async()=>(await fetch('./current.world.json')).json();
+$('current').onclick=()=>load(current);
 const tidal=async()=>(await fetch('./tide.world.json')).json();
 $('example').onclick=()=>load(example);
 $('tidal').onclick=()=>load(tidal);
@@ -105,9 +119,9 @@ async function load(read,pair=false){
       if(!doc?.journey)throw Error('No saved journey');
       next=await openCampaign(module,doc.world,doc.journey);
       save=read===editorSave;
-    }else if(source?.format==='le-world/1'){
+    }else if(['le-world/1','le-world/2'].includes(source?.format)){
       next=await openCampaign(module,source);
-    }else if(source?.format==='le-journey/1'){
+    }else if(['le-journey/1','le-journey/2'].includes(source?.format)){
       if(!game?.world)throw Error('Open the matching world first');
       next=await openCampaign(module,game.world,source);
       save=true;
@@ -116,7 +130,7 @@ async function load(read,pair=false){
     saveFailed=false;
     $('storage').textContent=pair?'Resumed from this device':'Autosave starts on the first move';
     show(next,save);
-    if(game.report?.atExit)board();
+    if(game.report?.atExit||down())board();
   }catch(e){
     if(id===requestId){
       if(!game)$('name').textContent='Open a level';
@@ -127,9 +141,24 @@ async function load(read,pair=false){
   }
 }
 
+const down=()=>['lost','limit'].includes(game?.report?.combat?.status);
+function fight(key){
+  if(loading||$('dispatch').open||game?.report?.combat?.status!=='live')return;
+  try{
+    action(game,key);
+    notice();
+    progress(true);
+    if(down())board();
+  }catch(e){$('event').textContent=e.message;}
+}
+for(const b of $('arsenal').querySelectorAll('button'))b.onclick=()=>fight(b.dataset.act);
 const controls=['KeyW','KeyS','KeyD','KeyA','ArrowRight','ArrowLeft'];
 addEventListener('keydown',e=>{
   if(!game||loading||$('dispatch').open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(game.report?.combat){
+    const key=({Digit1:'1',Digit2:'2',KeyF:'f',KeyX:'x',KeyR:'r',Period:'.',Space:'f'})[e.code];
+    if(key){e.preventDefault();if(!e.repeat)fight(key);return;}
+  }
   if(e.code==='KeyR'&&!game.world)reset();
   if(e.code==='Escape'){stop();notice();}
   if(controls.includes(e.code)){
@@ -145,15 +174,19 @@ for(const button of document.querySelectorAll('[data-key]')){
   };
   button.onlostpointercapture=()=>keys.delete(button.dataset.key);
 }
+let pressX;
 view.onpointerdown=e=>{
   if(auto)return;
   view.setPointerCapture(e.pointerId);
-  drag=e.clientX;
+  pressX=drag=e.clientX;
 };
 view.onpointermove=e=>{
   if(drag===null)return;
   turn=(turn+Math.round((e.clientX-drag)*2.5))%3600;
   drag=e.clientX;
+};
+view.onpointerup=e=>{
+  if(drag!==null&&e.button===0&&Math.abs(e.clientX-pressX)<4)fight('f');
 };
 view.onlostpointercapture=()=>{drag=null;};
 
@@ -186,6 +219,7 @@ function hud(s){
     }
     ctx.strokeStyle='#68efcbad';ctx.lineWidth=2;ctx.stroke();
   }
+  if(game.report?.combat)contacts(game,ctx);
   ctx.save();ctx.translate(s.x*.006,s.z*.006);ctx.rotate(s.yaw*Math.PI/1800);
   ctx.fillStyle='white';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,7);ctx.lineTo(-7,7);
   ctx.closePath();ctx.fill();ctx.restore();
@@ -207,6 +241,7 @@ function frame(now){
         }else if(keys.size||turn){game.move(axis(0),axis(2),turn+axis(4)*27);turn=0;}
         if(game.report&&game.report!==lastReport){
           progress(true);
+          if(down()){board();break;}
           if(game.report.atExit){
             if(auto&&!game.report.complete){
               game.travel(game.report.next);
@@ -216,7 +251,11 @@ function frame(now){
           }
         }
       }
-    }catch(e){stop();notice(e.message);}
+    }catch(e){
+      stop();
+      if(game.report?.combat){if(game.report!==lastReport)progress(true);$('event').textContent=e.message;}
+      else notice(e.message);
+    }
     const s=game.state();
     if(!game.world&&s.won&&$('notice').hidden){
       notice(auto?'ROUTE COMPLETE · '+game.data.route.length+' steps':'EXIT REACHED · R to reset');
@@ -224,7 +263,7 @@ function frame(now){
     }
     camera.position.set(s.x/1000,1.43,s.z/1000);
     camera.rotation.set(-.085,-s.yaw*Math.PI/1800,0,'YXZ');
-    lab.update(camera,s.mask,guide);
+    lab.update(camera,s.mask,guide,game.report?.combat,now);
     renderer.render(lab.scene,camera);
     hud(s);
   }else elapsed=0;
@@ -239,7 +278,7 @@ async function init(){
   }
   addEventListener('resize',resize);resize();
   module=await WebAssembly.compile(await (await fetch('./relay.wasm')).arrayBuffer());
-  $('open').disabled=$('example').disabled=$('tidal').disabled=false;
+  $('current').disabled=$('open').disabled=$('example').disabled=$('tidal').disabled=false;
   const refresh=()=>{$('editor').hidden=!editorSave();};
   addEventListener('storage',refresh);
   refresh();
@@ -247,6 +286,7 @@ async function init(){
   new ResizeObserver(()=>document.body.style.setProperty('--bar',footer.offsetHeight+'px')).observe(footer);
   const launch=()=>{
     if(location.hash)return load(()=>fromFragment(location.hash));
+    if(new URLSearchParams(location.search).has('combat'))return load(current);
     if(new URLSearchParams(location.search).has('campaign'))return saved()?load(saved,true):load(tidal);
     return load(example);
   };
