@@ -41,7 +41,9 @@ jobs:
       - name: Replay Level-Edit exports through native and Wasm Relay Lab
         env:
           PHASEONE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/relay-test.mjs
+        run: |
+          node scripts/relay-test.mjs
+          node --test tests/relay-evidence.test.mjs
       - name: Verify missions and translated levels in Chrome
         run: python3 scripts/browser.py
       - name: Archive source-pinned evidence (success or failure)
@@ -53,6 +55,7 @@ jobs:
             build/evidence.json
             build/relay.json
             build/relay-*.states
+            build/relay-*.stderr
             build/relay-*.bin
             build/PhaseOne-Relay-Lab.html
             dist/relay.wasm
