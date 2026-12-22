@@ -196,6 +196,9 @@ export function scenery(renderer,data){
     const x=s[1]/100,z=s[2]/100;
     camera.position.set(x,at(x,z)+1.62+view.bob,z);
     camera.rotation.set(view.pitch,view.yaw,0,'YXZ');camera.fov=view.fov;
+    // Keep rows of terrain vertices out of the eye plane at axis-aligned
+    // landings. A zero clip W can flatten interpolated UVs on SwiftShader.
+    camera.translateZ(.005);
     if(title){
       camera.position.set(-5,at(-5,211)+3.7,211);
       camera.lookAt(2.5,at(9,197)+5,192);

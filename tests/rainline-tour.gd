@@ -42,9 +42,12 @@ func tour():
     var reverse="reverse" in OS.get_cmdline_user_args()
     var last=-1
     var moving=false
+    var mid=false
     for frame in 24000:
         await physics_frame
         if g.state.won:
+            assert(mid)
+            assert(g.state.route==([0,2,1,3,4] if reverse else [0,1,2,3,4]))
             print("RAINLINE CLEAR ",g.state.route," / ",g.state.hp," HP / ",frame," ticks")
             DirAccess.remove_absolute(g.save_path)
             quit()
@@ -52,10 +55,18 @@ func tour():
         var id=g.site_id()
         if id!=last:
             print("Sector ",id," frame ",frame," hp ",g.state.hp)
-            assert(g.valid(g.state))
+            var before=g.sim.snapshot
             assert(g.store_run() and g.restore_run())
+            assert(before==g.sim.snapshot)
             last=id
             continue
+        if not mid and g.bots.any(func(b): return b.wind>0):
+            var snap=g.sim.snapshot
+            assert(g.store_run())
+            assert(g.sim.step(Vector3.FORWARD,Vector3.FORWARD,0,0,0))
+            assert(g.sim.snapshot!=snap and g.restore_run() and snap==g.sim.snapshot)
+            print("Restored live drone wind-up")
+            mid=true
         if g.state.hp<=0: break
         if g.choosing:
             tap(KEY_2 if (id in [0,1] if reverse else id==2) else KEY_1)

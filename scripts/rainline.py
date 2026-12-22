@@ -54,6 +54,10 @@ meshes = "{data['landscape']}"
 unpacked = {data['landscapeSize']}
 '''
     files={p.name:p.read_bytes() for p in (ART/'godot').iterdir() if p.suffix in {'.gd','.godot'} and p.is_file()}
+    files['host.c']=(ART/'godot/host.c').read_bytes()
+    for name in ['rainline.c','rainline.h']:
+        files[name]=(ROOT/'src/core'/name).read_bytes()
+    files['rainline-world.h']=(BUILD/'rainline-world.h').read_bytes()
     files['main.tscn']=scene.encode()
     files['world.json']=(ART/'rainline.world.json').read_bytes()
     files['LICENSE']=(ROOT/'LICENSE').read_bytes()

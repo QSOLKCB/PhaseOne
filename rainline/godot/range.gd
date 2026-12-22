@@ -7,7 +7,8 @@ const CAPS = Armoury.CAPS
 @export var foundry: String
 @export var foundry_size: int
 const KINDS = ["runner","sentry","heavy"]
-const ARMOUR = [2,3,5]
+var sim = preload("res://simulation.gd").new()
+var flags := 0
 var field = preload("res://field.gd").new()
 var arch:Vector3
 var posts := []
@@ -20,15 +21,13 @@ var campaign: Dictionary
 var save_path: String
 var choosing := false
 var routes := Label.new()
-var queued_shot := false
-var queued_pulse := false
 var damage := 0.0
 var hit_mark := 0.0
 var reticle := Label.new()
 var land_huts := []
 var art := {}
 var land := Node3D.new()
-var player := CharacterBody3D.new()
+var player := Node3D.new()
 var eye := Camera3D.new()
 var arsenal := Armoury.new()
 var resume_after_rack := false
@@ -83,16 +82,6 @@ func _ready():
         art[id] = mesh
     add_child(land)
     add_child(player)
-    player.motion_mode=CharacterBody3D.MOTION_MODE_FLOATING
-    player.collision_layer = 4
-    player.collision_mask = 1
-    var cap := CapsuleShape3D.new()
-    cap.radius = 0.32
-    cap.height = 1.8
-    var collision := CollisionShape3D.new()
-    collision.shape = cap
-    collision.position.y = 0.9
-    player.add_child(collision)
     player.add_child(eye)
     eye.position.y = 1.62
     eye.near = 0.035
@@ -144,82 +133,34 @@ func _ready():
     layer.add_child(reticle)
     reticle.text = "+"
     reticle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    if not sim.start(int(campaign.seed)):
+        hud.text="Rainline needs cc on Linux. See PLAY.txt."
+        chart.hide()
+        set_process(false)
+        set_physics_process(false)
+        set_process_unhandled_input(false)
+        return
     restart()
 
+func _exit_tree():
+    sim.stop()
+
 func restart():
-    state = {"format":"phaseone-rainline/1","base":campaign.base,"seed":campaign.seed,
-        "route":[int(campaign.start)],"hp":100,"weapon":0,"mag":CAPS.duplicate(),"stock":Armoury.STOCK.duplicate(),
-        "loadout":arsenal.defaults(),
-        "power":[],"used":[],"enemies":[],"won":false}
-    for level in campaign.levels:
-        state.power.append(0)
-        state.used.append(0)
-        var hp := []
-        for role in level.roles:
-            hp.append(ARMOUR[int(role)])
-        if state.enemies.size()==4: hp[8]+=9
-        state.enemies.append(hp)
-    load_site()
+    if not sim.exchange("R"): return
+    state={"loadout":arsenal.defaults(),"route":[0]}
+    sync(true)
 
 func site_id() -> int:
-    return int(state.route.back())
+    return sim.words[6]
 
 func site_seed() -> int:
     return (int(campaign.seed) + site_id()) & 0xffffffff
-
-func block(parent:Node3D,pos:Vector3,size:Vector3,col:String):
-    var mesh := BoxMesh.new()
-    mesh.size = size
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(col)
-    mesh.material = mat
-    var m := MeshInstance3D.new()
-    m.mesh = mesh
-    m.position = pos
-    parent.add_child(m)
-
-func collider(parent:Node3D,pos:Vector3,size:Vector3,layer:=1):
-    var body := StaticBody3D.new()
-    var shape := CollisionShape3D.new()
-    var box := BoxShape3D.new()
-    box.size = size
-    shape.shape = box
-    body.collision_layer = layer
-    body.position = pos
-    parent.add_child(body)
-    body.add_child(shape)
-    return body
 
 func place(id:String,pos:Vector3):
     var obj := MeshInstance3D.new()
     obj.mesh = art[id]
     obj.position = pos
     land.add_child(obj)
-    match id:
-        "hut":
-            for s in [-1,1]:
-                collider(obj,Vector3(2.9*s,1.4,0),Vector3(.2,2.8,5))
-                for t in [-1,1]:
-                    collider(obj,Vector3(2*s,1.4,2.4*t),Vector3(2,2.8,.2))
-                collider(obj,Vector3(0,2.65,2.4*s),Vector3(2,.3,.2))
-            collider(obj,Vector3(0,2.95,0),Vector3(6.58,.3,5.57))
-        "exit":
-            for s in [-1,1]:
-                collider(obj,Vector3(1.6*s,1.8,0),Vector3(.42,3.6,.96))
-            collider(obj,Vector3(0,3.62,0),Vector3(3.6,.25,.86))
-        "relay","cache":
-            if id == "relay":
-                relay = pos
-                collider(obj,Vector3(0,.9,0),Vector3(.9,1.8,.9))
-            else:
-                cache = pos
-        "rush","runner","sentry","heavy":
-            pass
-        _:
-            var size: Vector3 = {"tower":Vector3(2.45,9.5,2.45),"basalt":Vector3(2.3,2.1,2),
-                "split":Vector3(2.3,2.1,2),"scree":Vector3(1.8,.85,1.4),"log":Vector3(4,.84,.8),
-                "fir":Vector3(.45,8,.45)}[id]
-            collider(obj,Vector3.UP*size.y/2,size)
     return obj
 
 func load_site():
@@ -246,36 +187,18 @@ func load_site():
         var kind:String=row[0]
         if kind=="hut": land_huts.append(pt)
         var model=place(kind,pt)
-        if kind=="cache":
-            model.visible=not (int(state.used[site]) & (1<<(i-4)))
-            crates.append(model)
-        if kind=="relay":
-            posts.append(model)
-            if int(state.power[site]) & (1<<i): model.scale.y=.55
-    update_goal()
-    for i in state.enemies[site].size():
-        if state.enemies[site][i]<=0: continue
+        if kind=="cache": crates.append(model)
+        if kind=="relay": posts.append(model)
+    for i in 9:
         var role := int(campaign.levels[site].roles[i])
-        var z=108.0-int(i/3)*108.0+(1-i%3)*9.7
-        var x=field.road(z)+(i%3-1)*3.4
-        var pos=Vector3(x,field.alt(x,z)+[.65,1.55,1.3][role],z)
-        var obj = place(KINDS[role],pos)
-        if site==4 and i==8: obj.scale=Vector3.ONE*1.6
-        var hit = collider(obj,Vector3.ZERO,Vector3([1.02,1.24,1.6][role],.88,.9),2)
-        hit.set_meta("unit",i)
-        bots.append({"node":obj,"id":i,"i":role,"clock":1.0+i*.15,"wind":0.0,"aim":Vector3.ZERO})
-    choosing = false
+        var obj = place(KINDS[role],Vector3.ZERO)
+        if site==4 and i==8: obj.scale=Vector3.ONE*1.65
+        bots.append({"node":obj,"id":i,"i":role,"wind":0})
     routes.hide()
-    queued_pulse = false
-    damage = 0.0
-    hit_mark = 0.0
-    player.position = Vector3(0,field.alt(0,216),216)
-    player.velocity = Vector3.ZERO
+    flags=0
+    flash=0
     player.rotation = Vector3.ZERO
     eye.rotation = Vector3.ZERO
-    queued_shot = false
-    wait = 0
-    flash = 0
     equip(state.weapon)
     tell("Return to the lime arch" if state.power[site]==7 else "E at the cyan relay  /  gold cache restores health and reserves")
 
@@ -283,7 +206,6 @@ func load_site():
 func wet_ground():
     var ground := MeshInstance3D.new()
     ground.mesh=field.surface()
-    ground.create_trimesh_collision()
     var shader := Shader.new()
     shader.code="""
 shader_type spatial;
@@ -375,8 +297,7 @@ func toggle_rack():
     hud.visible=not arsenal.open
     hint.visible=not arsenal.open
     reticle.visible=not arsenal.open
-    queued_shot=false
-    queued_pulse=false
+    flags=0
     capture(resume_after_rack and not arsenal.open)
 
 func tell(s:String):
@@ -385,9 +306,6 @@ func tell(s:String):
 
 func exits() -> Array:
     return campaign.levels[site_id()].exits
-
-func cleared(record:Dictionary,index:int) -> bool:
-    return record.power[index]==7 and record.enemies[index].all(func(v): return v==0)
 
 func missing(link:Dictionary,passes:Array) -> Array:
     var result := []
@@ -407,122 +325,81 @@ func update_goal():
         if c.visible and player.position.distance_to(c.position)<player.position.distance_to(cache):
             cache=c.position
 
-func activate():
-    var site=site_id()
-    var pt=player.position
+# Decode the canonical state for presentation. The only simulation is C99.
+func sync(rebuild:=false):
+    var a=sim.words
+    var id=site_id()
+    state.hp=a[3]
+    state.weapon=a[4]
+    state.mag=a.slice(15,24)
+    state.stock=a.slice(24,33)
+    state.won=a[10]==3
+    state.power=[0,0,0,0,0]
+    state.power[id]=a[8]
+    choosing=a[10]==1
+    if rebuild: load_site()
+    wait=a[5]/60.0
+    damage=a[13]/60.0
+    hit_mark=a[12]/60.0
+    var x=a[1]*.01
+    var z=a[2]*.01
+    player.position=Vector3(x,field.alt(x,z),z)
     for i in 3:
-        if pt.distance_to(posts[i].position)<3.3:
-            state.power[site]=int(state.power[site]) | (1<<i)
-            posts[i].scale.y=.55
-            tell("Relay online")
-            update_goal()
-            return
-        if crates[i].visible and pt.distance_to(crates[i].position)<3.3:
-            state.used[site]=int(state.used[site]) | (1<<i)
-            crates[i].hide()
-            state.hp=mini(100,state.hp+25)
-            for w in CAPS.size(): state.stock[w]+=CAPS[w]
-            tell("Cache recovered")
-            return
-    if pt.distance_to(arch)<3.3:
-        if not cleared(state,site):
-            tell("Power all three relays and clear all drones first")
-        elif site==int(campaign.finish):
-            state.won = true
-            capture(false)
-        else:
-            choosing = true
-            routes.text="PASS   /   "+campaign.levels[site]["pass"]+"     ·     SELECT A LINK"
-            for i in exits().size():
-                var link = exits()[i]
-                var need = missing(link,state.route)
-                routes.text+="\n%d     %s"%[i+1,campaign.levels[int(link.to)].name]
-                if state.route.has(int(link.to)): routes.text+="    ·    restored"
-                elif need.size(): routes.text+="    ·    requires "+", ".join(need)
-            routes.text+="\nE   cancel"
-            routes.show()
+        posts[i].scale.y=.55 if a[8]&(1<<i) else 1.0
+        crates[i].visible=not (a[9]&(1<<i))
+    for i in range(bots.size()-1,-1,-1):
+        var b=bots[i]
+        var p=33+b.id*7
+        if a[p+2]==0:
+            b.node.free()
+            bots.remove_at(i)
+            continue
+        x=a[p]*.01
+        z=a[p+1]*.01
+        b.node.position=Vector3(x,field.alt(x,z)+[.65,1.55,1.3][b.i],z)
+        b.node.rotation.y=atan2(player.position.x-x,player.position.z-z)
+        b.wind=a[p+4]
+    update_goal()
+    if state.won or state.hp<=0: capture(false)
+    if choosing:
+        routes.text="PASS   /   "+campaign.levels[id]["pass"]+"     ·     SELECT A LINK"
+        for i in exits().size():
+            var link = exits()[i]
+            var need = missing(link,state.route)
+            routes.text+="
+%d     %s"%[i+1,campaign.levels[int(link.to)].name]
+            if state.route.has(int(link.to)): routes.text+="    ·    restored"
+            elif need.size(): routes.text+="    ·    requires "+", ".join(need)
+        routes.show()
+    if rebuild: return
+    match a[14]:
+        1,2,7: flash=.12
+        3: tell("Relay online")
+        4: tell("Cache recovered")
+        5: tell("Power all three relays and clear all drones first")
+        6: tell("R reload   /   X pulse")
+        8: tell("Reloading")
 
 func travel(i:int):
     if not choosing or i<0 or i>=exits().size(): return
-    var link = exits()[i]
-    if state.route.has(int(link.to)): return
-    if missing(link,state.route).size():
-        tell("Collect the required passes first")
+    var previous=site_id()
+    if not sim.step(Vector3.ZERO,Vector3.ZERO,0,0,i+1): return
+    if previous==site_id():
+        tell("Link unavailable")
         return
-    state.route.append(int(link.to))
-    load_site()
-
-func ray(a:Vector3,b:Vector3,mask:int):
-    return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,b,mask))
-
-func fire(pulse:=false):
-    var w:int = state.weapon
-    if wait>0: return
-    if pulse:
-        wait=.65
-    else:
-        if state.mag[w]<=0:
-            tell("R   reload    /    X   short-range pulse")
-            return
-        state.mag[w]-=1
-        wait=Armoury.DELAY[w]
-    flash=.09
-    var reach:float = 3.5 if pulse else Armoury.REACH[w]
-    var hit = ray(eye.global_position,eye.global_position-eye.global_basis.z*reach,3)
-    if hit.is_empty() or not hit.collider.has_meta("unit"): return
-    var id:int = hit.collider.get_meta("unit")
-    var health = state.enemies[site_id()]
-    health[id] = maxi(0,health[id]-(1 if pulse else Armoury.POWER[w]))
-    hit_mark=.14
-    for b in bots:
-        if b.id!=id: continue
-        tell(KINDS[b.i].to_upper()+"   /   "+str(int(health[id]))+" HP")
-        if health[id]==0:
-            b.node.free()
-            bots.erase(b)
-        break
-
-func reload_mag():
-    var i:int = state.weapon
-    if wait>0: return
-    var n := mini(CAPS[i]-state.mag[i],state.stock[i])
-    if n>0:
-        state.stock[i]-=n
-        state.mag[i]+=n
-        wait=.9
-
-func tick_bot(bot,dt):
-    var unit:Node3D = bot.node
-    var delta := player.position-unit.position
-    delta.y = 0
-    var distance := delta.length()
-    if distance>.01: unit.rotation.y=atan2(delta.x,delta.z)
-    bot.clock = maxf(0,bot.clock-dt)
-    var sees := distance<36 and ray(unit.position,eye.global_position,1).is_empty()
-    if not sees or (bot.i==0 and distance>1.65):
-        bot.wind=0.0
-        if sees and bot.i==0:
-            var to: Vector3 = unit.position+delta.normalized()*dt*2.8
-            if ray(unit.position,to+delta.normalized()*.5,1).is_empty(): unit.position=Vector3(to.x,field.alt(to.x,to.z)+.65,to.z)
-        return
-    if bot.wind>0:
-        bot.wind -= dt
-        if bot.wind<=0:
-            if bot.i!=2 or player.position.distance_to(bot.aim)<1.9:
-                state.hp=maxi(0,state.hp-[9,7,17][bot.i])
-                damage=.35
-                tell("Hit by "+KINDS[bot.i])
-            bot.clock=[1.4,2.1,3.2][bot.i]
-    elif bot.clock<=0:
-        bot.wind=[.58,.78,1.25][bot.i]
-        bot.aim=player.position
+    state.route.append(site_id())
+    sync(true)
 
 func capture(value:bool):
     active=value
     Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if value else Input.MOUSE_MODE_VISIBLE
 
 func store_run():
-    var payload := JSON.stringify(state)
+    if sim.words[10]!=0: return false
+    var payload := JSON.stringify({"base":campaign.base,"seed":campaign.seed,
+        "ridge_first":state.route.size()>1 and state.route[1]==2,
+        "snapshot":Marshalls.raw_to_base64(sim.snapshot),"loadout":state.loadout,
+        "yaw":player.rotation.y,"pitch":eye.rotation.x,"selected":state.weapon}, "",true,true)
     if payload.to_utf8_buffer().size()>100000: return false
     var tmp := save_path + ".tmp"
     var file=FileAccess.open(tmp,FileAccess.WRITE)
@@ -533,67 +410,30 @@ func store_run():
     file.close()
     return ok and DirAccess.rename_absolute(tmp,save_path)==OK
 
-func number(v,limit:int) -> bool:
-    return (v is float or v is int) and v>=0 and v<=limit and v==int(v)
-
-func valid(d) -> bool:
-    if not d is Dictionary or d.size()!=state.size(): return false
-    for key in state:
-        if not d.has(key): return false
-    if not d.format is String or not d.base is String or not number(d.seed,4294967295): return false
-    if d.format!="phaseone-rainline/1" or d.base!=campaign.base or d.seed!=campaign.seed: return false
-    if not number(d.hp,100) or d.hp<1 or not number(d.weapon,CAPS.size()-1) or not d.won is bool: return false
-    if not arsenal.valid(d.loadout): return false
-    var n:int = campaign.levels.size()
-    for key in ["power","used","enemies","mag","stock"]:
-        if not d[key] is Array or d[key].size()!=(CAPS.size() if key in ["mag","stock"] else n): return false
-    for j in n:
-        if not number(d.used[j],7) or not number(d.power[j],7): return false
-        var roles = campaign.levels[j].roles
-        if not d.enemies[j] is Array or d.enemies[j].size()!=roles.size(): return false
-        for i in roles.size():
-            if not number(d.enemies[j][i],ARMOUR[int(roles[i])]+(9 if j==4 and i==8 else 0)): return false
-    var taken=0
-    for mask in d.used:
-        for bit in [1,2,4]:
-            if int(mask)&bit: taken+=1
-    for i in CAPS.size():
-        if not number(d.mag[i],CAPS[i]) or not number(d.stock[i],Armoury.STOCK[i]+taken*CAPS[i]): return false
-    if not d.route is Array or d.route.is_empty(): return false
-    if not number(d.route[0],n-1) or d.route[0]!=campaign.start: return false
-    var prev := -1
-    var visited := []
-    for visit in d.route:
-        if not number(visit,n-1) or visited.has(int(visit)): return false
-        var j := int(visit)
-        if prev>=0:
-            if not cleared(d,prev): return false
-            var legal := false
-            for link in campaign.levels[prev].exits:
-                if link.to==j and missing(link,visited).is_empty(): legal=true
-            if not legal: return false
-        if not visited.has(j): visited.append(j)
-        prev=j
-    for j in n:
-        if visited.has(j): continue
-        if d.used[j]!=0 or d.power[j]!=0: return false
-        for i in d.enemies[j].size():
-            if d.enemies[j][i]!=ARMOUR[int(campaign.levels[j].roles[i])]+(9 if j==4 and i==8 else 0): return false
-    return not d.won or (prev==campaign.finish and cleared(d,prev))
-
 func restore_run():
     var file=FileAccess.open(save_path,FileAccess.READ)
     if not file or file.get_length()>100000: return false
     var decoder := JSON.new()
     if decoder.parse(file.get_as_text())!=OK: return false
     var d=decoder.data
-    if not valid(d): return false
-    # Godot decodes JSON numbers as floats. Pass lookup uses integer IDs.
-    d.route=d.route.map(func(v): return int(v))
-    d.hp=int(d.hp)
-    d.weapon=int(d.weapon)
-    state=d
-    load_site()
+    if not d is Dictionary or d.get("base")!=campaign.base or d.get("seed")!=campaign.seed: return false
+    if not arsenal.valid(d.get("loadout")) or not d.get("snapshot") is String: return false
+    for key in ["yaw","pitch","selected"]:
+        if typeof(d.get(key)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(d[key]): return false
+    if absf(d.pitch)>1.421 or absf(d.yaw)>1e8: return false
+    if d.selected<0 or d.selected>=9 or d.selected!=int(d.selected): return false
+    var bytes=Marshalls.base64_to_raw(d.snapshot)
+    if bytes.size()!=384 or not sim.exchange("L",bytes): return false
+    state.loadout=d.loadout
+    state.route=[]
+    var order=[0,2,1,3,4] if d.get("ridge_first")==true else [0,1,2,3,4]
+    for i in order:
+        if sim.words[7]&(1<<i): state.route.append(i)
+    state.route.append(site_id())
+    sync(true)
+    if state.weapon!=int(d.selected): equip(int(d.selected))
+    player.rotation.y=d.yaw
+    eye.rotation.x=d.pitch
     return true
 
 func _unhandled_input(event):
@@ -609,7 +449,7 @@ func _unhandled_input(event):
     if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
         if state.won or state.hp<=0: return
         if not active: capture(true)
-        elif not choosing: queued_shot=true
+        elif not choosing: flags|=1
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
             KEY_TAB: toggle_rack()
@@ -620,10 +460,7 @@ func _unhandled_input(event):
             _:
                 if not active or state.won or state.hp<=0: return
                 if choosing:
-                    if event.keycode==KEY_E:
-                        choosing=false
-                        routes.hide()
-                    elif event.keycode>=KEY_1 and event.keycode<=KEY_7:
+                    if event.keycode>=KEY_1 and event.keycode<=KEY_7:
                         travel(event.keycode-KEY_1)
                     return
                 if event.keycode>=KEY_1 and event.keycode<=KEY_9:
@@ -632,29 +469,20 @@ func _unhandled_input(event):
                 match event.keycode:
                     KEY_K: tell("Checkpoint written" if store_run() else "Write failed")
                     KEY_C: arsenal.cycle(1)
-                    KEY_R: reload_mag()
-                    KEY_X: queued_pulse=true
-                    KEY_E: activate()
+                    KEY_R: flags|=2
+                    KEY_X: flags|=4
+                    KEY_E: flags|=8
 
 func _physics_process(dt):
     if not active or choosing or state.won or state.hp<=0:
-        queued_pulse=false
-        queued_shot=false
+        flags=0
         return
-    wait=maxf(0,wait-dt)
     flash=maxf(0,flash-dt)
-    if queued_pulse: fire(true)
-    elif queued_shot: fire()
-    queued_pulse=false
-    queued_shot=false
     var dir := Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
-    player.velocity=player.basis*dir.normalized()*(12.6 if Input.is_key_pressed(KEY_SHIFT) else 7.2)
-    player.move_and_slide()
-    player.position.x=clampf(player.position.x,-250,250)
-    player.position.z=clampf(player.position.z,-250,250)
-    player.position.y=field.alt(player.position.x,player.position.z)
-    for b in bots: tick_bot(b,dt)
-    if state.hp<=0: capture(false)
+    if Input.is_key_pressed(KEY_SHIFT): flags|=16
+    if sim.step(player.basis*dir.normalized(),-eye.global_basis.z,flags,state.weapon+1,0):
+        sync()
+    flags=0
 
 func _process(dt):
     chart.visible=not arsenal.open
@@ -711,7 +539,7 @@ func _process(dt):
     if notice<=0:
         if player.position.distance_to(relay)<2.6 and state.power[site_id()]!=7: status="E   activate relay"
         elif player.position.distance_to(cache)<2.6 : status="E   recover supplies"
-        elif player.position.distance_to(arch)<2.8 and cleared(state,site_id()): status="E   use arch"
+        elif player.position.distance_to(arch)<2.8 and bots.is_empty() and state.power[site_id()]==7: status="E   use arch"
     if maxf(absf(player.position.x),absf(player.position.z))>245: status="Storm edge    /    turn back"
     if not active: status="CLICK TO ENTER    /    TAB   armoury    /    N   restart    /    P   rain    /    L   load"
     if state.hp<=0: status="SIGNAL LOST    /    N   restart    /    L   load"

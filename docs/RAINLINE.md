@@ -6,7 +6,7 @@ The flood is advancing downstream. Rebuild a radio chain across the Southern Ran
 
 Open [Rainline](https://qsolkcb.github.io/PhaseOne/rainline.html) after publication, or extract the **rainline** Actions artifact. Open `PhaseOne-Rainline.html` directly in a WebGL 2 browser with DecompressionStream support. The standalone HTML contains the game, shaders, models, scripts, WebAssembly and licences. No asset server is required.
 
-For Godot, extract all of `Rainline-Godot.zip`, import `project.godot` in Godot 4.5 or newer and press F5. Click once to capture the mouse. The Pages menu links to this project as well.
+For Godot on Linux with a C99 compiler (cc) on PATH, extract all of `Rainline-Godot.zip`, import `project.godot` in Godot 4.5 or newer and press F5. Click once to capture the mouse. The Pages menu links to this project as well.
 
 Follow the road north. Power three cyan relays and clear the nine drones on each map. Gold cases restore 25 health and one magazine per weapon. Break contact with runners, take cover from sentries and step out of heavy locks. At the lime arch, choose your next crossing.
 
@@ -25,7 +25,7 @@ Follow the road north. Power three cyan relays and clear the nine drones on each
 | P, Esc | Toggle rain, pause |
 | K, L | Save, restore |
 
-The web version also accepts Space to fire, drag to look without pointer lock, touch controls and basic standard gamepad input during combat. Use the menu for sensitivity, invert Y, low resolution and sound. The browser automatically checkpoints at landings, supplies and relays. Continue uses local storage when available. A private or file URL can have restricted storage. Starting a new campaign replaces the checkpoint. Godot saves manually under user data and restores at the sector landing. Press N to restart there. The two editions keep separate saves.
+The web version also accepts Space to fire, drag to look without pointer lock, touch controls and basic standard gamepad input during combat. Use the menu for sensitivity, invert Y, low resolution and sound. The browser automatically checkpoints at landings, supplies and relays. Continue uses local storage when available. A private or file URL can have restricted storage. Starting a new campaign replaces the checkpoint. Godot saves manually under user data and restores the exact player and drone state. Press N to restart there. The two editions keep separate saves.
 
 ## Outdoor generation
 
@@ -51,7 +51,7 @@ cc -std=c99 -O2 -Ibuild src/core/rainline.c src/native/rainline.c -o build/rainl
 python3 scripts/rainline.py --seed 42
 ```
 
-The baker writes the Godot project and browser data in dist. Rerun the full build for the reference distribution. The browser core is C99 compiled to Wasm. Godot uses the exported GDScript combat and physics adapter. The two games share world data, missions and gear. Movement, collision, timing, audio and save behaviour can differ. The Godot seed is fixed when baking.
+The baker writes the Godot project and browser data in dist. Rerun the full build for the reference distribution. The browser core is C99 compiled to Wasm. Each launch of the Godot desktop project compiles the bundled C99 source with cc in the Godot user directory and starts it as a local process. This requires permission to execute there. The GDScript adapter exchanges fixed input packets and canonical state snapshots over standard I/O. The same core owns collision, combat, enemy decisions and progression in both editions. Cameras, input, audio, save containers and rendering differ. The Godot host currently targets extracted Linux projects. The Godot seed is fixed when baking.
 
 To exercise the reference Godot project, extract the ZIP, copy `tests/rainline-tour.gd` into its root and run `godot --headless --fixed-fps 60 --script rainline-tour.gd` there. Append `-- reverse` for White Ridge first. The tour moves, aims, fires, recovers supplies and activates the network using player inputs. It saves and reloads at each landing. A successful run prints RAINLINE CLEAR.
 

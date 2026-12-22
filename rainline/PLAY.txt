@@ -3,13 +3,15 @@ The reservoirs have stopped answering. Restore the mountain radio network
 before the flood reaches the coast. Take either branch from Signal Inlet.
 Both carry a circuit needed by the Long Array. Storm Crown is the last site.
 
+Linux desktop with cc on PATH is required. Each launch builds the bundled
+C99 source in the Godot user data directory and runs it over local pipes.
 Extract all files. Import project.godot in Godot 4.5 or newer and press F5.
 Click to capture. WASD move, Shift sprint, mouse aim, left shoot, right focus.
 1–9 or wheel switch weapons, Tab opens the Field Armoury, C cycles finish.
 R reloads. X pulses at close range without ammo. P toggles rain.
 E powers the three cyan transmitters, collects gold cases and uses the lime
 exit. Clear every drone. Step away from red wind-ups. At the arch choose
-a numbered link. K saves locally. L restores at the sector landing.
+a numbered link. K saves locally. L restores your exact position.
 Esc pauses. N restarts the campaign. Saves are separate from the web game.
 
 Original game and artwork © QSOL-IMC, Apache-2.0. Includes adapted Level-Edit

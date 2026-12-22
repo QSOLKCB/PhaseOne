@@ -277,7 +277,7 @@ async function boot(){
     const move=Math.max(1,Math.hypot(forward,side));
     let flags=input.flags;
     if(input.fire||keys.has('Space')||keys.has('Fire')||buttons[7])flags|=1;
-    if(keys.has('ShiftLeft')||keys.has('ShiftRight')||move>1.2||buttons[10])flags|=16;
+    if(keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(input.side,input.forward)>1.2||buttons[10])flags|=16;
     view.focus=input.aim||keys.has('Aim')||buttons[6];
     w.rn_step((cs*side-sn*forward)*10000/move,(-cs*forward-sn*side)*10000/move,
       -sn*ct*10000,Math.sin(view.pitch)*10000,-cs*ct*10000,flags,input.slot,0);

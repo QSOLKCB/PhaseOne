@@ -18,8 +18,16 @@ for(let key=0;key<1000;key++){
   seeds.add(sha(field));
   if(key<5){
     const baked=spawnSync('build/rainline',[String(key),'0']);
-    assert.equal(baked.status,0);
-    assert.equal(Buffer.compare(baked.stdout,field),0);
+    const prefix='build/rainline-terrain-'+key;
+    const native=baked.stdout??Buffer.alloc(0);
+    const report={seed:key,site:0,source:process.env.PHASEONE_HEAD_SHA,wasm:sha(wasm),
+      native:sha(native),browserCore:sha(field),status:baked.status,signal:baked.signal,
+      error:baked.error?.message,pass:baked.status===0&&native.equals(field)};
+    writeFileSync(prefix+'-native.bin',native);
+    writeFileSync(prefix+'-wasm.bin',field);
+    writeFileSync(prefix+'-native.stderr',baked.stderr??'');
+    writeFileSync(prefix+'.json',JSON.stringify(report,null,2));
+    assert.ok(report.pass,'Terrain mismatch or native failure '+JSON.stringify(report));
   }
 }
 assert.equal(seeds.size,1000);
