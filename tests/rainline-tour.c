@@ -36,13 +36,13 @@ int main(int argc,char **argv){
         int tx=rn_road(tz)+(k==3?0:500);
         if(k<3&&!(s[CACHE]&(1<<k))){tz+=900;tx-=1000;}
         if(z>tz+360&&!(k<3&&(s[CACHE]&(1<<k))&&z<tz+1250)){tz=z-290;tx=rn_road(tz);}
-        int flags=SPRINT|USE,dx=tx-x,dz=tz-z,ax=0,ay=0,az=0;
+        int flags=SPRINT|((k==3&&side==2)?0:USE),dx=tx-x,dz=tz-z,ax=0,ay=0,az=0;
         double best=2100;
         for(int i=0;i<9;i++){
             int *b=s+BOTS+STRIDE*i;
             if(!b[HEALTH])continue;
             int u=b[BX]-x,v=b[BZ]-z;
-            int y=rn_height(b[BX],b[BZ])+(int[]){65,155,130}[roles[site][i]]-rn_height(x,z)-162;
+            int y=rn_height(b[BX],b[BZ])+(int[]){100,135,145}[roles[site][i]]-rn_height(x,z)-162;
             double d=hypot(hypot(u,v),y);
             if(d<best){
                 ax=direction(u,d);ay=direction(y,d);az=direction(v,d);best=d;

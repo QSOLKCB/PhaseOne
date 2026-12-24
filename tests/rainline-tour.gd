@@ -82,10 +82,10 @@ func tour():
         var best=21.0
         var target
         for b in g.bots:
-            var d=g.eye.global_position.distance_to(b.node.global_position)
+            var d=g.eye.global_position.distance_to(b.parts.body.global_position)
             if d<best:
                 best=d
-                target=b.node.global_position
+                target=b.parts.body.global_position
         var advance=best>13.5
         if moving!=advance:
             moving=advance
@@ -97,6 +97,6 @@ func tour():
         else:
             goal.y=g.eye.global_position.y
             look(goal)
-        if frame%3==0: tap(KEY_E)
+        if frame%3==0 and (not reverse or g.state.power[id]!=7): tap(KEY_E)
     print("Tour stopped ",g.player.position," / ",g.state)
     quit(1)

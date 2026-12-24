@@ -38,6 +38,36 @@ var briefing := Label.new()
 var hint := Label.new()
 var state: Dictionary
 var bots := []
+var gate:MeshInstance3D
+var barrier:MeshInstance3D
+var rigs:Dictionary
+var bank:Array
+var sounds:Dictionary={}
+var channels:Array=[]
+var channel:=0
+
+func load_audio(data):
+    bank=data.bank
+    for key in data.shots:
+        var clip=AudioStreamWAV.new()
+        clip.format=AudioStreamWAV.FORMAT_16_BITS
+        clip.mix_rate=24000
+        clip.data=Marshalls.base64_to_raw(data.shots[key])
+        sounds[key]=clip
+    for i in 8:
+        var source=AudioStreamPlayer.new()
+        add_child(source)
+        channels.append(source)
+
+func play_shot(slot:int):
+    var voice=channels[channel]
+    channel=(channel+1)%channels.size()
+    var take=["click",100] if slot==-1 else bank[slot]
+    voice.stream=sounds[take[0]]
+    voice.pitch_scale=take[1]*.01
+    voice.volume_db=-3
+    voice.play()
+
 var relay: Vector3
 var cache: Vector3
 var note := ""
@@ -53,11 +83,13 @@ func _ready():
     save_path = "user://phaseone-rainline-1-%s-%d.json" % [campaign.base,campaign.seed]
     var raw := Marshalls.base64_to_raw(meshes).decompress(unpacked,FileAccess.COMPRESSION_DEFLATE)
     var data = JSON.parse_string(raw.get_string_from_utf8())
+    rigs=data.rigs
+    load_audio(data)
     for id in data.meshes:
         var surfaces := {}
         var mesh := ArrayMesh.new()
         for face in data.meshes[id]:
-            var is_lamp:bool = face[0] in ["gold","red","acid","ice"]
+            var is_lamp:bool = face[0] in ["gold","red","acid","ice","signal","lens","ember"]
             if not surfaces.has(is_lamp):
                 surfaces[is_lamp]=SurfaceTool.new()
                 surfaces[is_lamp].begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -189,11 +221,34 @@ func load_site():
         var model=place(kind,pt)
         if kind=="cache": crates.append(model)
         if kind=="relay": posts.append(model)
+        if kind=="exit":
+            gate=model
+            barrier=MeshInstance3D.new()
+            barrier.mesh=BoxMesh.new()
+            barrier.mesh.size=Vector3(3,.14,.13)
+            var stripe=StandardMaterial3D.new()
+            stripe.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+            stripe.albedo_color=Color("ff6019")
+            barrier.material_override=stripe
+            barrier.position.y=1.3
+            gate.add_child(barrier)
     for i in 9:
         var role := int(campaign.levels[site].roles[i])
-        var obj = place(KINDS[role],Vector3.ZERO)
-        if site==4 and i==8: obj.scale=Vector3.ONE*1.65
-        bots.append({"node":obj,"id":i,"i":role,"wind":0})
+        var obj=Node3D.new()
+        land.add_child(obj)
+        var parts={}
+        var kind=KINDS[role]
+        for part in rigs[kind]:
+            var spec=rigs[kind][part]
+            var piece=MeshInstance3D.new()
+            piece.mesh=art[kind+"_"+part]
+            var v=spec[1]
+            piece.position=Vector3(v[0],v[1],v[2])*.001
+            parts[part]=piece
+        for part in parts:
+            parts.get(rigs[kind][part][0],obj).add_child(parts[part])
+        if site==4 and i==8: obj.scale=Vector3.ONE*1.45
+        bots.append({"node":obj,"id":i,"i":role,"wind":0,"parts":parts})
     routes.hide()
     flags=0
     flash=0
@@ -356,9 +411,21 @@ func sync(rebuild:=false):
             continue
         x=a[p]*.01
         z=a[p+1]*.01
-        b.node.position=Vector3(x,field.alt(x,z)+[.65,1.55,1.3][b.i],z)
+        b.node.position=Vector3(x,field.alt(x,z),z)
         b.node.rotation.y=atan2(player.position.x-x,player.position.z-z)
         b.wind=a[p+4]
+        var stride=sin(a[0]*.255) if b.i==0 and not b.wind and player.position.distance_to(b.node.position)<36 else 0.0
+        b.node.position.y+=.026*stride*stride
+        b.parts.head.rotation.x=.038*sin(a[0]*.06+b.id)
+        for side in ["L","R"]:
+            var swing=stride if side=="L" else -stride
+            b.parts["leg"+side].rotation.x=.51*swing
+            b.parts["shin"+side].rotation.x=.48*maxf(0,-swing)
+            if b.i==0: b.parts["arm"+side].rotation.x=-.97 if b.wind else -.4*swing
+            if b.i==2 or b.i==1 and side=="R":
+                b.parts["hand"+side].rotation.x=0 if b.wind else .39
+    barrier.visible=a[8]!=7 or not bots.is_empty()
+    gate.mesh=art.locked if barrier.visible else art.exit
     update_goal()
     if state.won or state.hp<=0: capture(false)
     if choosing:
@@ -480,8 +547,12 @@ func _physics_process(dt):
     flash=maxf(0,flash-dt)
     var dir := Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
     if Input.is_key_pressed(KEY_SHIFT): flags|=16
+    var slot:int=state.weapon
+    var before=state.mag[slot]
+    if (flags&1) and not (flags&6) and before==0: play_shot(-1)
     if sim.step(player.basis*dir.normalized(),-eye.global_basis.z,flags,state.weapon+1,0):
         sync()
+        if state.mag[slot]<before: play_shot(slot)
     flags=0
 
 func _process(dt):
@@ -540,6 +611,12 @@ func _process(dt):
         if player.position.distance_to(relay)<2.6 and state.power[site_id()]!=7: status="E   activate relay"
         elif player.position.distance_to(cache)<2.6 : status="E   recover supplies"
         elif player.position.distance_to(arch)<2.8 and bots.is_empty() and state.power[site_id()]==7: status="E   use arch"
+    if player.position.distance_to(arch)<13:
+        if barrier.visible:
+            var count=[1,2,4].filter(func(bit):return not (int(state.power[site_id()])&bit)).size()
+            status="GATE LOCKED    /    %d relays and %d hostiles left    /    %s   %d m   %s   %d°"%[count,bots.size(),label,local.length(),direction,absf(turn)]
+        else:
+            status="Walk through to broadcast or press E" if site_id()==4 else "Walk through to travel or press E"
     if maxf(absf(player.position.x),absf(player.position.z))>245: status="Storm edge    /    turn back"
     if not active: status="CLICK TO ENTER    /    TAB   armoury    /    N   restart    /    P   rain    /    L   load"
     if state.hp<=0: status="SIGNAL LOST    /    N   restart    /    L   load"

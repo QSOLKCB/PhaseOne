@@ -8,7 +8,7 @@ static uint8_t state[WORDS*4], terrain[MAP_WORDS*4];
 static const int caps[]={6,4,12,5,8,10,7,9,3}, reserves[]={30,16,36,15,24,30,21,27,9};
 static const int delay[]={13,28,10,31,19,11,23,14,57}, power[]={1,2,1,2,1,1,2,1,4};
 static const int reach[]={3200,1900,3600,2400,4800,2100,3900,4300,8500};
-static const int rise[]={65,155,130}, life[]={2,3,5};
+static const int rise[]={100,135,145}, life[]={2,3,5};
 static int abs_i(int x){return x<0?-x:x;}
 static int clip(int n,int lo,int hi){return n<lo?lo:n>hi?hi:n;}
 static int dist(int x,int z){
@@ -188,8 +188,12 @@ static void shoot(int ax,int ay,int az,int pulse){
         int dx=b[BX]-s[X],dz=b[BZ]-s[Z],dy=rn_height(b[BX],b[BZ])+rise[k]-y;
         int along=(dx*ax+dy*ay+dz*az)/10000;
         if(along<0||along>=nearest)continue;
-        int r=s[SITE]==4&&i==8?110:55+7*k;
-        if(dist(dx-ax*along/10000,dz-az*along/10000)>r||abs_i(dy-ay*along/10000)>r)continue;
+        /* Foot to helmet, excluding aerials. Boss armour is scaled 1.45x. */
+        int boss=s[SITE]==4&&i==8;
+        int r=boss?99:(k==2?69:47);
+        int above=rise[k]-dy+ay*along/10000;
+        int crown=boss?308:(k==0?137:k==1?192:212);
+        if(dist(dx-ax*along/10000,dz-az*along/10000)>r||above<0||above>crown)continue;
         if(clear(s[X],y,s[Z],dx,dy,dz)){nearest=along;target=i;}
     }
     if(target>=0){
@@ -250,7 +254,14 @@ void rn_step(int dx,int dz,int ax,int ay,int az,int flags,int slot,int link){
             if(m){s[MAG+w]+=m;s[STOCK+w]-=m;s[DELAY]=54;s[EVENT]=8;}
         }else if(flags&(FIRE|PULSE))shoot(clip(ax,-10000,10000),clip(ay,-10000,10000),clip(az,-10000,10000),flags&PULSE);
     }
+    /* Walk through the opening or operate the arch at arm's reach.
+     * Keep locked feedback in the hosts so we don't overwrite shot events. */
     if(flags&USE)use();
+    else if(s[POWER]==7&&abs_i(s[X]-props[3][1])<=136&&abs_i(s[Z]-props[3][2])<=60){
+        int ready=1;
+        for(int i=0;i<9;i++)if(s[BOTS+i*STRIDE+HEALTH])ready=0;
+        if(ready)use();
+    }
     if(s[STATUS]==PLAY)for(int i=0;i<9;i++)think(i);
     if(!s[HP])s[STATUS]=DEAD;
 }

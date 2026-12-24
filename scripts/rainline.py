@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import zipfile
 import zlib
+from rainline_units import populate
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT/'rainline'
@@ -38,8 +39,18 @@ def header():
 
 def package(seed):
     data={'world':dict(WORLD,seed=seed)}
+    # Static, isolated mono 24 kHz signed 16-bit little-endian one-shots.
+    shots={p.stem:encode(p.read_bytes()) for p in sorted((ART/'sfx').glob('*.pcm'))}
+    bank=[['swift',100],['bark',88],['bark',130],['rack',96],['range',122],
+          ['swift',121],['rack',119],['bark',103],['range',82]]
+    assert all(name in shots for name,_ in bank)
     for key in ['foundry','landscape']:
         raw=(ART/(key+'.bin')).read_bytes()
+        if key=='landscape':
+            field=json.loads(zlib.decompress(raw))
+            populate(field)
+            field.update(shots=shots,bank=bank)
+            raw=zlib.compress(json.dumps(field,separators=(',',':')).encode(),9)
         data[key]=encode(raw)
         data[key+'Size']=len(zlib.decompress(raw))
     (DIST/'rainline.json').write_text(json.dumps(data,separators=(',',':')))

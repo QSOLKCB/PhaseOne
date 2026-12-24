@@ -18,3 +18,6 @@ Level-Edit 846be8f420d2a3b78f202224595b42fc796b49ee (LE-022 outdoor art, Godot p
 WEAPON-MODEL-FOUNDRY 4b53549ec576ed1c095efe66a33c7982f807aa0e (Blender meshes, finishes and WMF-003A skins).
 VANILLAJS b0aac97725e16e6797a2ff85a87ab716f3684cbd (math and terrain modules including Ski-Shooter adaptation).
 All three are original QSOL-IMC works under Apache-2.0. See docs/RAINLINE.md.
+Range patrol · © QSOL-IMC, Apache-2.0. Original procedural robot meshes
+based on an OpenAI-generated concept sheet. Original Sound effects edited
+for Rainline include four gun reports and the shared dry trigger click.

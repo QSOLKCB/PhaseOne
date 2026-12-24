@@ -365,6 +365,59 @@ def expedition(url):
     print('LE-018 verified a stage takeover and independent play on Pages path and offline')
 
 
+def rainline_field(path):
+    # Load test fixtures through the public checkpoint reader, without game hooks.
+    js("""
+        const key='phaseone:rainline:1', c=JSON.parse(localStorage[key]), s=c.values;
+        s[1]=0;s[2]=-21100;s[8]=6;s[5]=0;s[15+s[4]]=0;
+        for(let i=0;i<9;i++)s[35+7*i]=0;
+        localStorage[key]=JSON.stringify(c);
+    """)
+    def load():
+        request('/url',{'url':path})
+        wait_for("document.querySelector('#start')?.disabled===false")
+        js("""
+            const original=AudioBufferSourceNode.prototype.start;
+            window.plays=[];
+            AudioBufferSourceNode.prototype.start=function(...args){
+                if(!this.loop)window.plays.push([this.buffer.length,this.playbackRate.value]);
+                return original.apply(this,args);
+            };
+            document.querySelector('#world').requestPointerLock=undefined;
+            document.querySelector('#resume').click()
+        """)
+    load()
+    wait_for("document.querySelector('#note').textContent.includes('1 relay left')")
+    capture('rainline-locked')
+    js("window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))")
+    wait_for("window.plays.length>0")
+    js("window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',repeat:true}))")
+    time.sleep(.45)
+    assert js("return window.plays") == [[2040,1]]
+    js("""
+        window.dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}));
+        window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit1'}));
+    """)
+    wait_for("document.querySelector('#ammo').textContent.includes('SWIFT')")
+    js("""
+        const key='phaseone:rainline:1', c=JSON.parse(localStorage[key]), s=c.values;
+        s[8]=7;s[2]=-21600;localStorage[key]=JSON.stringify(c)
+    """)
+    load()
+    wait_for("document.querySelector('#heading').textContent==='SIGNAL RESTORED'")
+    js("""
+        const key='phaseone:rainline:1', c=JSON.parse(localStorage[key]), s=c.values;
+        s[2]=21600;s[8]=0;
+        for(const [i,x] of [[0,-190],[1,0],[8,200]]) {
+            let k=33+7*i;s[k]=x;s[k+1]=20950;s[k+2]=2;s[k+3]=160;
+        }
+        localStorage[key]=JSON.stringify(c)
+    """)
+    load()
+    wait_for("document.querySelector('#target').textContent.includes('3 drones')")
+    capture('rainline-patrol')
+
+
 def rainline(url):
     for tag,path in [('site',url+'rainline.html'),('file',(BUILD/'PhaseOne-Rainline.html').resolve().as_uri())]:
         request('/url',{'url':path})
@@ -390,6 +443,7 @@ def rainline(url):
             js("document.querySelector('#world').requestPointerLock=undefined;document.querySelector('#resume').click()")
             wait_for("document.querySelector('#ammo').textContent.includes('KINTSUGI')")
             capture('rainline-resume')
+            rainline_field(path)
         else:
             assert js("return performance.getEntriesByType('resource').every(e=>!e.name.startsWith('http'))")
         assert js("return document.getElementById('world').getContext('webgl2').getError()===0")
