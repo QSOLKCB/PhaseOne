@@ -1,6 +1,6 @@
 // Rainline · Apache-2.0. Metres in the renderer, integer cm in the simulation.
 import * as T from 'three';
-import {wilderness} from './rain-wild.js';
+import {wilderness,radialMist} from './rain-wild.js';
 const kinds=['fir','basalt','split','scree','log','hut','tower','relay','exit','cache'];
 const hues=[['#243d50','#e3b785','#96b1b4'],['#3b4256','#f59559','#b59478'],
   ['#314363','#c8ebff','#a2c1d3'],['#1d303f','#f3a466','#718997'],['#59415a','#ffd291','#e0a98e']];
@@ -55,6 +55,7 @@ function skyDome(){
 }
 export function scenery(renderer,data,w){
   const geo=bake(data),mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.71,side:T.DoubleSide});
+  mat.onBeforeCompile=radialMist;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(74,1,.04,900),sky=skyDome();
   const sun=new T.DirectionalLight(0xffdbac,2.35);
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;
@@ -82,7 +83,7 @@ export function scenery(renderer,data,w){
     const [top,haze,mist]=hues[site];
     const uniforms=sky.material.uniforms;
     uniforms.top.value.set(top);uniforms.haze.value.set(haze);uniforms.mist.value.set(mist);
-    scene.fog=new T.Fog(mist,55,[382,365,384,315,370][site]);
+    scene.fog=new T.Fog(mist,55,[363,350,365,315,360][site]);
     road=Array.from(buf.slice(16641,16770),x=>x*.01);
     props=Array.from({length:buf[16770]},(_,i)=>{
       const [kind,x,z]=buf.slice(16771+3*i,16774+3*i);

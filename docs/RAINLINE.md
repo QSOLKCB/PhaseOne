@@ -35,7 +35,7 @@ Orange dots are six optional squads of three per sector. Four defend riverbanks 
 
 The C99 generator mixes the seed with the site index. An integer noise field bends the channels. Warped ridges rise above their floodplains and blend into the reserved station corridor. A jittered 8 m lattice distributes groves and rock according to altitude and cover. The simulation queries nearby lattice cells directly even when no renderer is attached. Water is a shallow surface at −6 m with animated ripples. There is no fluid solver or swimming.
 
-Both renderers keep a 7 × 7 window of 128 m tiles centred on the player. Each tile has 32 × 32 quads at 4 m spacing, split along u + v = 1 for both movement and rendering. One extra ring of heights on each side keeps the gradients continuous. The 2,572-word little-endian packet contains 35 × 35 heights in cm, 33 pairs of stream centres, a prop count, then 256 padded records of kind, x, z, y and scale percent. Requesting a tile leaves the gameplay snapshot untouched. Mist hides the outer edge of the window. The central 512 m bake remains the station and road reference.
+Both renderers refill the distant edge one tile at a time during movement. They keep a 7 × 7 window of 128 m tiles centred on the player. Each tile has 32 × 32 quads at 4 m spacing, split along u + v = 1 for both movement and rendering. One extra ring of heights on each side keeps the gradients continuous. The 2,572-word little-endian packet contains 35 × 35 heights in cm, 33 pairs of stream centres, a prop count, then 256 padded records of kind, x, z, y and scale percent. Requesting a tile leaves the gameplay snapshot untouched. Mist hides the outer edge of the window. The central 512 m bake remains the station and road reference.
 
 ## Build and verify
 

@@ -344,12 +344,11 @@ async function boot(){
     $('warn').textContent=danger[0]||'';
     let prompt=elapsed<until?toast:'';
     const patrol=outliers.filter(p=>distance(p)<70).length;
-    if(patrol&&!prompt)prompt='Wilderness patrol  ·  '+patrol+' nearby  ·  Optional';
     const altitude=w.rn_height(state[1],state[2])*.01;
-    if(!prompt&&(Math.abs(x)>70||Math.abs(z)>235)){
-      prompt=(altitude< -6?'Fording  ·  Slower movement':altitude>70?'High country':'Foothills')+
-        '   /   '+Math.max(0,Math.round(altitude+6))+' m above river   /   '+Math.round(x)+' E   '+Math.round(-z)+' N';
-    }
+    const area=altitude< -6?'Fording · Slower movement':altitude>70?'High country':'Foothills';
+    const fix=Math.round(Math.abs(x))+(x<0?' W':' E')+'   '+Math.round(Math.abs(z))+(z>0?' S':' N');
+    $('explore').textContent=patrol||Math.abs(x)>70||Math.abs(z)>235?
+      area+'   /   '+fix+(patrol?'   ·   '+patrol+' optional':''):'';
     if(Math.max(Math.abs(x),Math.abs(z))>2035)prompt='Storm boundary · Return to the valley';
     if(distance(goal)<3.3&&goal.id)prompt=goal.id==='relay'?'E   Power transmitter':'E   Use arch';
     if(points.slice(4).some((p,i)=>!(state[9]&(1<<i))&&distance(p)<3.3))prompt='E   Recover supplies';

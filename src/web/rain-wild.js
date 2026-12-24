@@ -14,10 +14,17 @@ const grain=`
                mix(hash21(i+vec2(0,1)),hash21(i+1.),f.x),f.y);
   }
 `;
+// Three's stock fog uses view Z. At wide FOV that exposes streamed
+// edges in the corners of the screen. Measure radial distance instead.
+export function radialMist(shader){
+  shader.vertexShader=shader.vertexShader.replace('#include <fog_vertex>',
+    '#ifdef USE_FOG\n vFogDepth=length(mvPosition.xyz);\n#endif');
+}
 function material(water,clock,site){
   const m=new T.MeshStandardMaterial({roughness:water?.19:.84,transparent:water});
   m.customProgramCacheKey=()=>String(water)+site;
   m.onBeforeCompile=shader=>{
+    radialMist(shader);
     shader.uniforms.flow=clock;
     shader.vertexShader='varying vec3 landPos; varying vec3 grade;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\nlandPos=position;grade=vec3(uv,normal.y);');
@@ -60,6 +67,7 @@ export function wilderness(land,w,geo,paint,site){
   const tiles=new Map(),clock={value:0},soil=material(false,clock,site),water=material(true,clock,site);
   const temp=new T.Object3D();
   let cx,cz;
+  const pending=[];
   function build(tx,tz){
     const packet=new Int32Array(w.memory.buffer,w.rn_tile(tx,tz),2572);
     const group=new T.Group(),indices=[],river=[],pos=[],norm=[],uv=[],wash=[],depth=[],up=[];
@@ -108,7 +116,12 @@ export function wilderness(land,w,geo,paint,site){
   function update(x,z,t){
     clock.value=t;
     const a=Math.floor(x/128),b=Math.floor(z/128);
-    if(a===cx&&b===cz)return;
+    if(a===cx&&b===cz){
+      if(pending.length)build(...pending.shift());
+      return;
+    }
+    const reset=!tiles.size||Math.max(Math.abs(cx-a),Math.abs(cz-b))>1;
+    pending.length=0;
     cx=a;cz=b;
     for(const [id,{tx,tz,group}] of tiles){
       if(Math.max(Math.abs(tx-a),Math.abs(tz-b))<=3)continue;
@@ -119,7 +132,10 @@ export function wilderness(land,w,geo,paint,site){
       }
     }
     for(let j=b-3;j<=b+3;j++)for(let i=a-3;i<=a+3;i++)
-      if(!tiles.has(i+','+j))build(i,j);
+      if(!tiles.has(i+','+j)){
+        if(reset)build(i,j);
+        else pending.push([i,j]);
+      }
   }
   function chart(c){
     c.strokeStyle='#155069';c.lineWidth=16;

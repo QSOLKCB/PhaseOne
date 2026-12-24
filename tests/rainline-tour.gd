@@ -36,6 +36,21 @@ func tour():
     g.save_path="user://tour-"+str(OS.get_process_id())+".json"
     await physics_frame
     await physics_frame
+    # Check terrain streaming and legacy recovery before the unmodified tour.
+    var landing=g.sim.snapshot.duplicate()
+    assert(g.sim.exchange("V",landing.slice(0,384)) and g.sim.snapshot==landing)
+    for x in [12900,25610,38410,-204800,204800]:
+        var sample=landing.duplicate()
+        sample.encode_s32(4,x)
+        assert(g.sim.exchange("L",sample))
+        g.sync(false)
+        for i in 13: g.sync(false)
+        assert(g.field.tiles.size()==49 and g.field.pending.is_empty())
+        assert(is_equal_approx(g.player.position.x,float(x)*.01))
+        assert(g.store_run() and g.restore_run() and g.sim.snapshot==sample)
+    assert(g.sim.exchange("L",landing))
+    g.sync(true)
+    print("Rainline streamed edges and distant saves passed")
     click()
     tap(KEY_3)
     key(KEY_SHIFT)

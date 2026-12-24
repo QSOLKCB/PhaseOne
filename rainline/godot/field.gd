@@ -162,18 +162,26 @@ func create_tile(key,packet,land,art):
             batch.multimesh.set_instance_transform(n,sets[k][n])
         group.add_child(batch)
 
+# Fill the initial window on entry. During movement only the far edge
+# changes. Amortise those mesh uploads over the next 7 (diagonal 13) ticks.
+var pending=[]
 func stream(x,z,sim,land,art):
     var current=Vector2i(floori(x/128),floori(z/128))
-    if centre==current and not tiles.is_empty(): return
-    centre=current
-    for key in tiles.keys():
-        if maxi(absi(key.x-centre.x),absi(key.y-centre.y))>3:
-            tiles[key].node.free()
-            tiles.erase(key)
-    for j in range(-3,4):
-        for i in range(-3,4):
-            var key=centre+Vector2i(i,j)
-            if not tiles.has(key):
-                var packet=sim.tile(key)
-                if packet.is_empty(): return
-                create_tile(key,packet,land,art)
+    var reset=tiles.is_empty() or maxi(absi(centre.x-current.x),absi(centre.y-current.y))>1
+    if reset or current!=centre:
+        centre=current
+        pending.clear()
+        for key in tiles.keys():
+            if maxi(absi(key.x-centre.x),absi(key.y-centre.y))>3:
+                tiles[key].node.free()
+                tiles.erase(key)
+        for j in range(-3,4):
+            for i in range(-3,4):
+                var key=centre+Vector2i(i,j)
+                if not tiles.has(key): pending.append(key)
+    while not pending.is_empty():
+        var key=pending.pop_front()
+        var packet=sim.tile(key)
+        if packet.is_empty(): return
+        create_tile(key,packet,land,art)
+        if not reset: break

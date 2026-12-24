@@ -417,7 +417,7 @@ def rainline_field(path):
     wait_for("document.querySelector('#target').textContent.includes('3 station drones')")
     capture('rainline-patrol')
     # Look upstream and back across the ridge outside the former storm edge.
-    for tag,x,z,yaw,pitch in [('river',11300,24700,-.23,-.08),('ridge',32500,9500,1.04,-.33)]:
+    for tag,x,z,yaw,pitch in [('river',11300,24700,-.23,-.08),('ridge',29600,11000,1.04,-.36)]:
         js(f'''
             const key='phaseone:rainline:1', c=JSON.parse(localStorage[key]);
             c.values[1]={x};c.values[2]={z};c.yaw={yaw};c.pitch={pitch};
@@ -425,6 +425,7 @@ def rainline_field(path):
         ''')
         load()
         wait_for("document.querySelector('#target').textContent.includes('3 station drones')")
+        wait_for("document.querySelector('#explore').textContent.length>0")
         assert js("return !document.querySelector('#note').textContent.includes('Storm boundary')")
         capture('rainline-'+tag)
 
