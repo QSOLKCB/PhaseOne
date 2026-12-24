@@ -70,3 +70,19 @@ The replay check samples 1,000 layouts, compares native and Wasm site bytes on f
 - [Weapon Model Foundry](https://github.com/QSOLKCB/WEAPON-MODEL-FOUNDRY/tree/4b53549ec576ed1c095efe66a33c7982f807aa0e), Apache-2.0. LE-022's compact Foundry payload contains nine original Blender weapon families, 40 assemblies, five classic finishes per family and ten indexed WMF-003A designs. These are static exterior game models. The hosts supply the camera, recoil and gameplay.
 - [VANILLAJS](https://github.com/QSOLKCB/VANILLAJS/tree/b0aac97725e16e6797a2ff85a87ab716f3684cbd), Apache-2.0. The local math and terrain modules include the original Ski-Shooter adaptation credit.
 - Three.js r169, MIT, bundled with the repository. See src/web/vendor/LICENSE and src/web/NOTICE.txt.
+
+## PHASEONE-004A · Range patrol
+
+An orange crossbar means the gate is locked. Approach it to see the missing objectives. An edge marker on the minimap points towards the next objective when you travel off the road. At Signal Inlet, for example, taking out all nine guards still leaves the gate locked until all three cyan transmitters are online. Walk through the green opening or press E nearby. Storm Crown broadcasts immediately when the open gate activates.
+
+A generated image of three original mountain patrol robots provided the design reference. The new models are built by hand in Python from joint-local polygon rings in millimetres. The build packs the geometry, pivots and parent links into the field data for Three.js and Godot. The Runner has hooked arms and a running gait, the Sentry carries a radio aerial and the Heavy raises twin cannons to fire. The head and leg animations are cosmetic. C99 uses a single foot-to-helmet hit volume per unit and keeps existing checkpoints readable.
+
+To export all three meshes as editable glTF files and inspect the lineup, use Blender 4.3.2 from the repository root.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python scripts/rainline_blender.py
+```
+
+The exporter checks triangle counts after reimport and writes the GLBs and Blender scene to build/units. Each robot has twelve rigid parts with joint origins. The game animates the joints at runtime. Blender is optional for regular game builds.
+
+Four original Sound-generated gun reports are mapped across the nine weapon slots at individual playback rates. Empty magazines use a shared mechanical click once per fresh trigger press. The browser's Sound option mutes these with the existing rain and feedback. The game embeds trimmed mono signed 16-bit little-endian PCM at 24 kHz from rainline/sfx. No runtime generator or network request is required. The source concept and audio were generated for QSOL-IMC with OpenAI image generation and Sound. The original geometry, adaptations and included effects are supplied under Apache-2.0.

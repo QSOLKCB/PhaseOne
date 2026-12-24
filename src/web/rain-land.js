@@ -16,7 +16,7 @@ function bake(data){
     const pos=[],colors=[];
     for(const [material,...points] of faces){
       const c=color('#'+data.palette[material]);
-      if(['red','ice','acid','gold','warm_glow'].includes(material))c.multiplyScalar(2.6);
+      if(['ember','lens','red','ice','acid','gold','warm_glow'].includes(material))c.multiplyScalar(2.6);
       for(const p of points){pos.push(...p.map(x=>x*.001));colors.push(c.r,c.g,c.b);}
     }
     const geo=new T.BufferGeometry();
@@ -97,7 +97,7 @@ export function scenery(renderer,data){
   const rain=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xd1efff,transparent:true,opacity:.3,depthWrite:false}));
   const drops=new Float32Array(750*6);
   rain.geometry.setAttribute('position',new T.BufferAttribute(drops,3));rain.frustumCulled=false;scene.add(rain);
-  let field,land,markers,enemies,crates,props,road,site,wind,particles;
+  let gate,bar,field,land,markers,enemies,crates,props,road,site,wind,particles;
   const at=(x,z)=>field.sample(x,z).height;
   function load(buf,campaign,id){
     if(land){
@@ -135,7 +135,10 @@ export function scenery(renderer,data){
     for(const {id,x,z} of props){
       const y=at(x,z);
       if(id==='cache'){crates.push(mesh(geo[id],mat,x,y,z));continue;}
-      place(id,x,y,z,id==='fir'?.84+rng()*.55:1,id==='fir'?rng()*6:0);
+      if(id==='exit'){
+        gate=mesh(geo.locked,mat,x,y,z);
+        bar=mesh(new T.BoxGeometry(3,.14,.13),new T.MeshBasicMaterial({color:0xff6019}),x,y+1.3,z);
+      }else place(id,x,y,z,id==='fir'?.84+rng()*.55:1,id==='fir'?rng()*6:0);
       if(id==='relay'||id==='exit'){
         const light=new T.MeshBasicMaterial({color:0x74faff,transparent:true,opacity:.75});
         const post=mesh(new T.CylinderGeometry(.04,.13,15,8),light,x,y+9,z);
@@ -181,13 +184,21 @@ export function scenery(renderer,data){
       list.forEach((m,i)=>group.setMatrixAt(i,m));group.castShadow=id!=='rush';group.receiveShadow=true;land.add(group);
     }
     enemies=spec.roles.map((role,i)=>{
-      const body=mesh(geo[['runner','sentry','heavy'][role]],mat,0,0,0);
-      body.castShadow=true;
-      if(i===8&&site===4)body.scale.setScalar(1.65);
+      const kind=['runner','sentry','heavy'][role],body=new T.Group(),parts={};
+      land.add(body);
+      for(const [name,[parent,offset]] of Object.entries(data.rigs[kind])){
+        const node=new T.Mesh(geo[kind+'_'+name],mat);
+        (parts[parent]||body).add(node);
+        node.position.fromArray(offset).multiplyScalar(.001);
+        node.castShadow=true;
+        parts[name]=node;
+      }
+      if(i===8&&site===4)body.scale.setScalar(1.45);
       const warning=mesh(new T.RingGeometry(1.78,1.91,48),new T.MeshBasicMaterial({color:0xff4728,side:T.DoubleSide}),0,0,0);
       warning.rotation.x=-Math.PI/2;
-      const eye=mesh(new T.SphereGeometry(.135,10,8),new T.MeshBasicMaterial({color:0xff4728}),0,0,0);
-      return {body,warning,eye,role};
+      const visor=new T.Mesh(new T.BoxGeometry(.19,.062,.015),new T.MeshBasicMaterial({color:0xff3217}));
+      parts.head.add(visor);visor.position.set(0,.094,.166);
+      return {body,warning,visor,role,parts};
     });
     particles=Array.from({length:drops.length/6},()=>[rng()*24-12,rng()*13,rng()*24-12]);
     wind=.5+rng();
@@ -209,20 +220,32 @@ export function scenery(renderer,data){
     sun.target.position.copy(camera.position);sun.position.copy(camera.position).add(v(38,54,-26));
     aimLight.position.copy(camera.position);aimLight.intensity=kick*5;
     crates.forEach((m,i)=>m.visible=!(s[9]&(1<<i)));
+    const open=s[8]===7&&enemies.every((_,i)=>s[35+i*7]===0);
+    gate.geometry=open?geo.exit:geo.locked;
+    bar.visible=!open;
     markers.forEach(({post,light,ring},i)=>{
-      const live=i===3?s[8]===7:!!(s[8]&(1<<i));
+      const live=i===3?open:!!(s[8]&(1<<i));
       light.color.set(live?0xcaff5d:i===3?0xff9341:0x56faff);
       post.visible=i===3||!live;ring.rotation.z=time;
       ring.scale.setScalar(1+.09*Math.sin(time*4));
     });
-    enemies.forEach(({body,role,warning,eye},i)=>{
+    enemies.forEach(({body,role,warning,visor,parts},i)=>{
       const k=33+i*7,bx=s[k]/100,bz=s[k+1]/100,charge=s[k+4];
-      body.visible=eye.visible=s[k+2]>0;warning.visible=body.visible&&role===2&&charge>0;
+      body.visible=s[k+2]>0;warning.visible=body.visible&&role===2&&charge>0;
       if(!body.visible)return;
-      body.position.set(bx,at(bx,bz)+[.65,1.55,1.3][role]+.045*Math.sin(time*4+i),bz);
+      const stride=role===0&&!charge&&Math.hypot(x-bx,z-bz)<36?Math.sin(s[0]*.255):0;
+      body.position.set(bx,at(bx,bz)+.026*stride*stride,bz);
       body.rotation.y=Math.atan2(x-bx,z-bz);
-      eye.position.copy(body.position).add(v(Math.sin(body.rotation.y)*.52,.05,Math.cos(body.rotation.y)*.52));
-      eye.scale.setScalar(charge?1.6:1);eye.material.color.set(charge?0xffc53d:0xff302e);
+      visor.material.color.set(charge?0xffe980:0xff3217);
+      visor.scale.y=charge?1.6:1;
+      parts.head.rotation.x=.038*Math.sin(s[0]*.06+i);
+      for(const side of ['L','R']){
+        const swing=side==='L'?stride:-stride;
+        parts['leg'+side].rotation.x=.51*swing;
+        parts['shin'+side].rotation.x=.48*Math.max(0,-swing);
+        parts['arm'+side].rotation.x=role===0?(charge?-.97:-.4*swing):0;
+        if(role===2||role===1&&side==='R')parts['hand'+side].rotation.x=charge?0:.39;
+      }
       if(warning.visible){
         const u=s[k+5]/100,w=s[k+6]/100;
         warning.position.set(u,at(u,w)+.05,w);

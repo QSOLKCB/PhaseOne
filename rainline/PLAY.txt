@@ -17,3 +17,8 @@ Esc pauses. N restarts the campaign. Saves are separate from the web game.
 Original game and artwork © QSOL-IMC, Apache-2.0. Includes adapted Level-Edit
 846be8f420d2a3b78f202224595b42fc796b49ee and Weapon Model Foundry
 4b53549ec576ed1c095efe66a33c7982f807aa0e.
+
+Orange gate means locked. Check the remaining objectives and minimap.
+Walk through a green gate or press E beside it. The last gate broadcasts.
+Original patrol meshes from QSOL-IMC based on an OpenAI-generated concept
+sheet, with original Sound effects. Included under Apache-2.0.

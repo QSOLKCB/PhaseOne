@@ -17,11 +17,24 @@ function button(holder,label,fn,selected){
   if(selected!==undefined)b.setAttribute('aria-pressed',String(selected));
   $(holder).append(b);return b;
 }
-function soundscape(){
+function soundscape({shots,bank}){
+  const clips={};
+  function fire(slot){
+    if(!context)return;
+    const [name,pitch]=slot===-1?['click',100]:bank[slot],source=context.createBufferSource();
+    source.buffer=clips[name];source.playbackRate.value=pitch/100;
+    source.connect(master);source.start();
+  }
   let context,master;
   function unlock(){
     if(!context){
       context=new AudioContext();master=context.createGain();master.connect(context.destination);
+      for(const [name,encoded] of Object.entries(shots)){
+        const pcm=new DataView(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer);
+        const clip=context.createBuffer(1,pcm.byteLength/2,24000),samples=clip.getChannelData(0);
+        for(let j=0;j<samples.length;j++)samples[j]=pcm.getInt16(2*j,true)/32768;
+        clips[name]=clip;
+      }
       const buffer=context.createBuffer(1,context.sampleRate*3,context.sampleRate);
       const channel=buffer.getChannelData(0);
       for(let i=0;i<channel.length;i++)channel[i]=(Math.random()-.5)*.052;
@@ -39,7 +52,7 @@ function soundscape(){
     g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+seconds);
     o.connect(g).connect(master);o.start();o.stop(t+seconds);
   }
-  return {unlock,tone};
+  return {unlock,tone,fire};
 }
 async function boot(){
   const [data,wasm]=await Promise.all([fetch('./rainline.json').then(r=>r.json()),fetch('./rainline.wasm').then(r=>r.arrayBuffer())]);
@@ -48,8 +61,9 @@ async function boot(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   renderer.autoClear=false;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
-  const land=scenery(renderer,JSON.parse(new TextDecoder().decode(await unpack(data.landscape))));
-  const audio=soundscape(),world=data.world,keys=new Set(),radar=$('map').getContext('2d');
+  const assets=JSON.parse(new TextDecoder().decode(await unpack(data.landscape)));
+  const land=scenery(renderer,assets);
+  const audio=soundscape(assets),world=data.world,keys=new Set(),radar=$('map').getContext('2d');
   const view={yaw:0,pitch:0,bob:0,fov:74};
   const input={forward:0,side:0,fire:false,aim:false,flags:0,slot:0};
   const params=new URLSearchParams(location.search);
@@ -269,6 +283,7 @@ async function boot(){
     const pad=navigator.getGamepads?.()[0],stick=pad?.axes||[],buttons=pad?.buttons.map(b=>b.pressed)||[];
     for(const [index,code] of [[0,'KeyE'],[1,'KeyX'],[2,'KeyR'],[3,'KeyC']])if(buttons[index]&&!gamepadButtons[index])key(code);
     if(buttons[5]&&!gamepadButtons[5])input.slot=1+(state[4]+1)%9;
+    const pull=!!(input.flags&1)||buttons[7]&&!gamepadButtons[7];
     gamepadButtons=buttons;
     turn(axis(stick[2])*24,axis(stick[3])*21);
     const down=c=>Number(keys.has(c)),forward=down('KeyW')-down('KeyS')+input.forward-axis(stick[1]);
@@ -279,19 +294,25 @@ async function boot(){
     if(input.fire||keys.has('Space')||keys.has('Fire')||buttons[7])flags|=1;
     if(keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(input.side,input.forward)>1.2||buttons[10])flags|=16;
     view.focus=input.aim||keys.has('Aim')||buttons[6];
+    const slot=input.slot?input.slot-1:state[4],before=state[15+slot],shots=state[11];
     w.rn_step((cs*side-sn*forward)*10000/move,(-cs*forward-sn*side)*10000/move,
       -sn*ct*10000,Math.sin(view.pitch)*10000,-cs*ct*10000,flags,input.slot,0);
     input.flags=input.slot=0;state=stateView();
     weapons.equip(state[4]);
+    if(pull&&!before&&!(flags&6))audio.fire(-1);
+    if(state[11]!==shots){
+      kick=1;
+      if(state[15+slot]<before)audio.fire(slot);
+      else audio.tone(175,32,.18,.32);
+    }
     if(state[10]){result();return;}
     if(forward||side)bob+=flags&16?.22:.14;
     view.bob=forward||side?Math.sin(bob)*.03:0;
     const event=state[14];
-    if([1,2,7].includes(event)){kick=1;audio.tone(175+state[4]*14,32,.18,.32);}
     if(event===7)audio.tone(780,160,.3);
     if(event===3||event===4){audio.tone(410,920,.38);save();tell(event===3?'Transmitter online':'Supplies recovered');}
     if(event===5)tell('Restore all transmitters and clear the drones');
-    if(event===6)tell('R   Reload   /   X   Pulse');
+    if(event===6&&pull)tell('R   Reload   /   X   Pulse');
     if(event===8){audio.tone(185,360,.14);tell('Reloading');until=elapsed+.87;}
     if(state[13]===20)audio.tone(97,34,.4,.3);
   }
@@ -309,6 +330,7 @@ async function boot(){
         if(state[j+4])danger.push(['BREAK CONTACT','TAKE COVER','MOVE OUT OF LOCK'][world.levels[state[6]].roles[i]]);
       }
     }
+    const open=!inactive.length&&!drones.length;
     const goal=nearest(inactive)||nearest(drones)||points[3];
     const angle=Math.atan2(goal.x-x,z-goal.z)+view.yaw;
     const turn=Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*180/Math.PI);
@@ -323,13 +345,26 @@ async function boot(){
     if(Math.max(Math.abs(x),Math.abs(z))>243)prompt='Storm boundary · Return to the valley';
     if(distance(goal)<3.3&&goal.id)prompt=goal.id==='relay'?'E   Power transmitter':'E   Use arch';
     if(points.slice(4).some((p,i)=>!(state[9]&(1<<i))&&distance(p)<3.3))prompt='E   Recover supplies';
+    if(distance(points[3])<13){
+      if(open)prompt=state[6]===4?'Walk through to broadcast · or press E':'Walk through to travel · or press E';
+      else prompt='GATE LOCKED   /   '+[inactive.length&&inactive.length+' relay'+(inactive.length>1?'s':''),
+        drones.length&&drones.length+' hostile'+(drones.length>1?'s':'')].filter(Boolean).join(' + ')+
+        ' left   ·   '+Math.round(distance(goal))+' m   '+(Math.abs(turn)>155?'Turn around':Math.abs(turn)<8?'Ahead':turn<0?'Left':'Right');
+    }
     $('note').textContent=prompt;
     const c=radar;c.fillStyle='#051821ed';c.fillRect(0,0,360,360);
     c.save();c.translate(180,180);c.scale(1.56,1.56);c.translate(-x,-z);
     c.beginPath();land.road.forEach((u,i)=>c.lineTo(u,i*4-256));c.lineWidth=4;c.strokeStyle='#516f73';c.stroke();
     function mark(p,fill,r){c.fillStyle=fill;c.beginPath();c.arc(p.x,p.z,r,0,2*Math.PI);c.fill();}
-    points.forEach((p,i)=>{if(i<4||!(state[9]&(1<<(i-4))))mark(p,i>3?'#ffbb4e':i===3?'#c5f875':relay&(1<<i)?'#407575':'#5ffffa',i>3?3:5);});
-    drones.forEach(p=>mark(p,'#ff5662',4));c.restore();c.save();
+    points.forEach((p,i)=>{if(i<4||!(state[9]&(1<<(i-4))))mark(p,i>3?'#ffbb4e':i===3?(open?'#c5f875':'#ff762f'):relay&(1<<i)?'#407575':'#5ffffa',i>3?3:5);});
+    drones.forEach(p=>mark(p,'#ff5662',4));c.restore();
+    const dx=goal.x-x,dz=goal.z-z,span=Math.max(Math.abs(dx),Math.abs(dz));
+    if(span>104){
+      c.save();c.translate(180+dx*163/span,180+dz*163/span);c.rotate(Math.atan2(dx,-dz));
+      c.fillStyle=inactive.length?'#5ffffa':open?'#c5f875':'#ff5662';
+      c.beginPath();c.moveTo(0,-13);c.lineTo(12,10);c.lineTo(-12,10);c.fill();c.restore();
+    }
+    c.save();
     c.translate(180,180);c.rotate(-view.yaw);c.fillStyle='white';c.beginPath();c.moveTo(0,-15);c.lineTo(10,10);c.lineTo(0,6);c.lineTo(-10,10);c.fill();c.restore();
   }
   function draw(t){

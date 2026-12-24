@@ -16,7 +16,7 @@ func plot(point:Vector3) -> Vector2:
     return Vector2(103,103)+Vector2(delta.x,delta.z)*.95
 
 func _draw():
-    if not game: return
+    if not game or not game.gate: return
     draw_rect(Rect2(0,0,206,206),PLATE)
     draw_rect(Rect2(0,0,206,206),Color("567484"),false,2)
     for j in 128:
@@ -27,9 +27,18 @@ func _draw():
     for i in 3:
         draw_circle(plot(game.posts[i].position),4,Color("316e67") if int(game.state.power[game.site_id()])&(1<<i) else SKY)
         if game.crates[i].visible: draw_circle(plot(game.crates[i].position),3,AMBER)
-    draw_circle(plot(game.arch),5,Color("b9f266"))
+    draw_circle(plot(game.arch),5,AMBER if game.barrier.visible else Color("b9f266"))
     for bot in game.bots:
         draw_circle(plot(bot.node.position),3,Color("ff5e4a"))
+    var goal=game.relay
+    var colour=SKY
+    if game.state.power[game.site_id()]==7:
+        goal=game.arch if game.bots.is_empty() else game.bots[0].node.position
+        colour=Color("b9f266") if game.bots.is_empty() else Color("ff5e4a")
+    var delta=plot(goal)-Vector2(103,103)
+    var span=maxf(absf(delta.x),absf(delta.y))
+    if span>94:
+        draw_circle(Vector2(103,103)+delta*94/span,6,colour)
     var arrow=PackedVector2Array()
     for point in [Vector2(0,-10),Vector2(6,6),Vector2(0,3),Vector2(-6,6)]:
         arrow.append(Vector2(103,103)+point.rotated(-game.player.rotation.y))
