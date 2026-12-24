@@ -1,6 +1,6 @@
 // Rainline · Apache-2.0. Metres in the renderer, integer cm in the simulation.
 import * as T from 'three';
-import {Heightfield} from './vanilla/terrain/index.js';
+import {wilderness,radialMist} from './rain-wild.js';
 const kinds=['fir','basalt','split','scree','log','hut','tower','relay','exit','cache'];
 const hues=[['#243d50','#e3b785','#96b1b4'],['#3b4256','#f59559','#b59478'],
   ['#314363','#c8ebff','#a2c1d3'],['#1d303f','#f3a466','#718997'],['#59415a','#ffd291','#e0a98e']];
@@ -53,39 +53,9 @@ function skyDome(){
   const sky=new T.Mesh(new T.SphereGeometry(680,32,18),mat);
   sky.renderOrder=-5;return sky;
 }
-function earth(field,road,site){
-  const geo=new T.BufferGeometry(),pos=[],uv=[],indices=[];
-  for(let j=0;j<=128;j++)for(let i=0;i<=128;i++){
-    const x=i*4-256,z=j*4-256,n=j*129+i;
-    pos.push(x,field.sample(x,z).height,z);uv.push(x-road[j],z);
-    if(i<128&&j<128)indices.push(n,n+129,n+1,n+1,n+129,n+130);
-  }
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geo.setIndex(indices);geo.computeVertexNormals();
-  const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.79});
-  mat.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec2 track;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntrack=uv;');
-    shader.fragmentShader=`varying vec2 track;
-      float rand2(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
-      float grit(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        return mix(mix(rand2(i),rand2(i+vec2(1,0)),f.x),mix(rand2(i+vec2(0,1)),rand2(i+1.),f.x),f.y);}
-    `+shader.fragmentShader.replace('#include <color_fragment>',`
-      float mud=grit(track*.32)*.55+grit(track*2.7)*.25+grit(track*13.)*.20;
-      float gravel=1.-smoothstep(1.65,3.75,abs(track.x)+mud);
-      float groove=1.-smoothstep(.07,.32,abs(abs(track.x)-.98));
-      vec3 grass=mix(vec3(.019,.045,.038),vec3(.19,.215,.092),mud);
-      vec3 dirt=mix(vec3(.08,.072,.065),vec3(.31,.269,.222),mud);
-      diffuseColor.rgb=mix(grass,dirt,gravel)*(1.-.32*groove)*(.8+.35*rand2(floor(track*54.)));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.63,.7),SNOW*smoothstep(.32,.54,mud)*(1.-gravel));
-      float water=smoothstep(.59,.66,mud+groove*.06);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.29,.35),water*.75);
-    `.replace('SNOW',site===2?'1.0':'0.0')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.88,.12,water);');
-  };
-  const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;return mesh;
-}
-export function scenery(renderer,data){
+export function scenery(renderer,data,w){
   const geo=bake(data),mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.71,side:T.DoubleSide});
+  mat.onBeforeCompile=radialMist;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(74,1,.04,900),sky=skyDome();
   const sun=new T.DirectionalLight(0xffdbac,2.35);
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;
@@ -97,8 +67,8 @@ export function scenery(renderer,data){
   const rain=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xd1efff,transparent:true,opacity:.3,depthWrite:false}));
   const drops=new Float32Array(750*6);
   rain.geometry.setAttribute('position',new T.BufferAttribute(drops,3));rain.frustumCulled=false;scene.add(rain);
-  let gate,bar,field,land,markers,enemies,crates,props,road,site,wind,particles;
-  const at=(x,z)=>field.sample(x,z).height;
+  let gate,bar,wild,land,markers,enemies,crates,props,road,site,wind,particles;
+  const at=(x,z)=>w.rn_height(Math.round(x*100),Math.round(z*100))*.01;
   function load(buf,campaign,id){
     if(land){
       scene.remove(land);
@@ -113,14 +83,13 @@ export function scenery(renderer,data){
     const [top,haze,mist]=hues[site];
     const uniforms=sky.material.uniforms;
     uniforms.top.value.set(top);uniforms.haze.value.set(haze);uniforms.mist.value.set(mist);
-    scene.fog=new T.FogExp2(mist,[.008,.009,.006,.011,.007][site]);
-    field=new Heightfield({cellsX:128,cellsZ:128,cellSize:4,originX:-256,originZ:-256,heights:Array.from(buf.slice(0,16641),x=>x*.01)});
+    scene.fog=new T.Fog(mist,55,[363,350,365,315,360][site]);
     road=Array.from(buf.slice(16641,16770),x=>x*.01);
     props=Array.from({length:buf[16770]},(_,i)=>{
       const [kind,x,z]=buf.slice(16771+3*i,16774+3*i);
       return {id:kinds[kind],x:x/100,z:z/100};
     });
-    land.add(earth(field,road,site));
+    wild=wilderness(land,w,geo,mat,site);
     const groups={},temp=new T.Object3D();
     const place=(key,x,y,z,scale=1,yaw=0)=>{
       temp.position.set(x,y,z);temp.scale.setScalar(scale);temp.rotation.y=yaw;temp.updateMatrix();
@@ -154,12 +123,6 @@ export function scenery(renderer,data){
         flag.rotation.z=-.11;mast.castShadow=true;
       }
     }
-    for(let i=0;i<128;i++){
-      const a=i*.049087,h=44+rng()*115,r=342+rng()*75;
-      const m=mesh(new T.ConeGeometry(40+rng()*57,h,6),new T.MeshBasicMaterial({color:0x3e555e,fog:false}),
-        Math.sin(a)*r,h*.35-14,Math.cos(a)*r);
-      m.material.color.lerp(color(mist),.68+.23*rng());
-    }
     for(let i=0;i<940;i++){
       const z=rng()*496-248,x=road[Math.round((z+256)/4)]+(rng()<.5?-1:1)*(3+19*rng());
       place('rush',x,at(x,z),z,.38+rng()*.9,rng()*6);
@@ -183,7 +146,7 @@ export function scenery(renderer,data){
       const group=new T.InstancedMesh(geo[id],mat,list.length);
       list.forEach((m,i)=>group.setMatrixAt(i,m));group.castShadow=id!=='rush';group.receiveShadow=true;land.add(group);
     }
-    enemies=spec.roles.map((role,i)=>{
+    enemies=spec.roles.concat(Array.from({length:18},(_,i)=>i%3)).map((role,i)=>{
       const kind=['runner','sentry','heavy'][role],body=new T.Group(),parts={};
       land.add(body);
       for(const [name,[parent,offset]] of Object.entries(data.rigs[kind])){
@@ -215,12 +178,13 @@ export function scenery(renderer,data){
       camera.lookAt(2.5,at(9,197)+5,192);
       camera.fov=57;
     }
+    wild.update(camera.position.x,camera.position.z,time);
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);sky.material.uniforms.time.value=time;
     sun.target.position.copy(camera.position);sun.position.copy(camera.position).add(v(38,54,-26));
     aimLight.position.copy(camera.position);aimLight.intensity=kick*5;
     crates.forEach((m,i)=>m.visible=!(s[9]&(1<<i)));
-    const open=s[8]===7&&enemies.every((_,i)=>s[35+i*7]===0);
+    const open=s[8]===7&&enemies.slice(0,9).every((_,i)=>s[35+i*7]===0);
     gate.geometry=open?geo.exit:geo.locked;
     bar.visible=!open;
     markers.forEach(({post,light,ring},i)=>{
@@ -231,7 +195,7 @@ export function scenery(renderer,data){
     });
     enemies.forEach(({body,role,warning,visor,parts},i)=>{
       const k=33+i*7,bx=s[k]/100,bz=s[k+1]/100,charge=s[k+4];
-      body.visible=s[k+2]>0;warning.visible=body.visible&&role===2&&charge>0;
+      body.visible=s[k+2]>0&&Math.hypot(bx-x,bz-z)<190;warning.visible=body.visible&&role===2&&charge>0;
       if(!body.visible)return;
       const stride=role===0&&!charge&&Math.hypot(x-bx,z-bz)<36?Math.sin(s[0]*.255):0;
       body.position.set(bx,at(bx,bz)+.026*stride*stride,bz);
@@ -262,5 +226,5 @@ export function scenery(renderer,data){
     }
     renderer.clear();renderer.render(scene,camera);
   }
-  return {load,draw,camera,get props(){return props;},get road(){return road;}};
+  return {load,draw,camera,chart:c=>wild.chart(c),get props(){return props;},get road(){return road;}};
 }

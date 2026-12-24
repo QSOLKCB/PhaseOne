@@ -10,7 +10,7 @@ Click to capture. WASD move, Shift sprint, mouse aim, left shoot, right focus.
 1–9 or wheel switch weapons, Tab opens the Field Armoury, C cycles finish.
 R reloads. X pulses at close range without ammo. P toggles rain.
 E powers the three cyan transmitters, collects gold cases and uses the lime
-exit. Clear every drone. Step away from red wind-ups. At the arch choose
+exit. Clear the nine red guards. Step away from red wind-ups. At the arch choose
 a numbered link. K saves locally. L restores your exact position.
 Esc pauses. N restarts the campaign. Saves are separate from the web game.
 
@@ -22,3 +22,7 @@ Orange gate means locked. Check the remaining objectives and minimap.
 Walk through a green gate or press E beside it. The last gate broadcasts.
 Original patrol meshes from QSOL-IMC based on an OpenAI-generated concept
 sheet, with original Sound effects. Included under Apache-2.0.
+
+High Country expands each sector to 4,096 metres across. Head east for
+the first river. Wade through blue bands on the map. Orange dots mark
+optional squads guarding the banks and high passes.

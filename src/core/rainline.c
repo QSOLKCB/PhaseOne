@@ -13,7 +13,7 @@ static int abs_i(int x){return x<0?-x:x;}
 static int clip(int n,int lo,int hi){return n<lo?lo:n>hi?hi:n;}
 static int dist(int x,int z){
     uint64_t n=(uint64_t)((int64_t)x*x+(int64_t)z*z),r=0;
-    for(uint64_t b=UINT64_C(1)<<32;b;b>>=2){
+    for(uint64_t b=UINT64_C(1)<<40;b;b>>=2){
         if(n>=r+b){n-=r+b;r=(r>>1)+b;}else r>>=1;
     }
     return (int)r;
@@ -35,14 +35,7 @@ int rn_road(int z){
     int a=clip(z,-25600,25599)+25600,i=a/400;
     return spine[i]+(spine[i+1]-spine[i])*(a%400)/400;
 }
-int rn_height(int x,int z){
-    int u=clip(x,-25600,25599)+25600,v=clip(z,-25600,25599)+25600;
-    int *p=height+u/400+SIDE*(v/400);
-    u%=400;v%=400;
-    if(u+v<=400)return p[0]+((p[1]-p[0])*u+(p[SIDE]-p[0])*v)/400;
-    int d=p[SIDE+1];
-    return d+((p[SIDE]-d)*(400-u)+(p[1]-d)*(400-v))/400;
-}
+#include "high-country.h"
 static void add(int kind,int x,int z){
     props[count][0]=kind;props[count][1]=x;props[count][2]=z;count++;
 }
@@ -50,18 +43,15 @@ static void add(int kind,int x,int z){
  * Clear a 28 m corridor around the route and flatten it through each post. */
 void rn_land(uint32_t key,int site){
     uint32_t h=hash(key+(uint32_t)site*0x9e3779b9u);
+    basin=h;
     int anchors[5]={0};
     for(int i=1;i<=3;i++)anchors[i]=((int)(hash(h+i)%101)-50)*100;
     for(int j=0;j<SIDE;j++){
         int t=clip(j-10,0,107),k=t/27,u=clip(t%27-6,0,15);
         spine[j]=anchors[k]+(anchors[k+1]-anchors[k])*u/15;
-        for(int i=0;i<SIDE;i++){
-            int edge=clip(abs_i((i-64)*400-spine[j])-1650,0,11000);
-            int n=1600+noise(h,i,j,16)+noise(h+17,i,j,8)/2+noise(h+91,i,j,2)/5;
-            int floor=noise(h+41,0,j,16)/2;
-            height[i+SIDE*j]=floor+n*edge/11000;
-        }
     }
+    for(int j=0;j<SIDE;j++)for(int i=0;i<SIDE;i++)
+        height[i+SIDE*j]=vertex(i-64,j-64);
     count=0;
     for(int i=0;i<3;i++)add(7,anchors[3-i]+500,(1-i)*10800);
     add(8,0,-21600);
@@ -72,13 +62,6 @@ void rn_land(uint32_t key,int site){
         add(3,x-650,z+1550);add(2,x+800,z+1700);
     }
     add(5,-900,20200);add(6,960,19700);
-    for(int j=-15;j<=15;j++)for(int i=-15;i<=15;i++){
-        uint32_t v=hash(h+(uint32_t)(i+43*j));
-        int x=i*1600+(int)(v%1101)-550,z=j*1600+(int)((v>>12)%1101)-550;
-        if(abs_i(x-rn_road(z))<1900)continue;
-        int t=(int)(hash(v)%100);
-        add(t<51?0:t<72?1:t<85?2:t<94?3:t<98?4:t==98?5:6,x,z);
-    }
     for(int i=0;i<GRID;i++)put(terrain+4*i,height[i]);
     for(int i=0;i<SIDE;i++)put(terrain+4*(GRID+i),spine[i]);
     put(terrain+4*(GRID+SIDE),count);
@@ -90,9 +73,19 @@ uint8_t *rn_state(void){
     for(int i=0;i<WORDS;i++)put(state+i*4,s[i]);
     return state;
 }
+static int role(int site,int i){return i<9?roles[site][i]:i%3;}
+static void deploy(void){
+    for(int i=9;i<UNITS;i++){
+        int *b=s+BOTS+i*STRIDE,x,z;
+        post((i-9)/3,&x,&z);
+        b[BX]=x+(i%3-1)*440;b[BZ]=z+(1-i%3)*330;
+        b[HEALTH]=life[i%3];b[CLOCK]=55+15*(i%3);
+        b[WIND]=b[LOCKX]=b[LOCKZ]=0;
+    }
+}
 static void enter(int site){
     rn_land(seed,site);
-    s[SITE]=site;s[X]=0;s[Z]=21600;s[STATUS]=PLAY;s[POWER]=s[CACHE]=s[DELAY]=0;
+    s[SITE]=site;s[X]=0;s[Z]=21600;deploy();s[STATUS]=PLAY;s[POWER]=s[CACHE]=s[DELAY]=0;
     for(int i=0;i<9;i++){
         int *b=s+BOTS+i*STRIDE;
         int z=10800-(i/3)*10800+(1-i%3)*970;
@@ -118,19 +111,27 @@ int rn_load(void){
         if(i<BOTS&&i!=X&&i!=Z&&a[i]<0)return 0;
     }
     if(a[SITE]>=5||a[SLOT]>=9||a[STATUS]!=PLAY||a[POWER]>7||a[CACHE]>7||
-       a[HP]<1||a[HP]>100||a[PASSES]>31||a[DELAY]>60||abs_i(a[X])>25000||abs_i(a[Z])>25000)return 0;
+       a[HP]<1||a[HP]>100||a[PASSES]>31||a[DELAY]>60||abs_i(a[X])>LIMIT||abs_i(a[Z])>LIMIT)return 0;
     /* Each sector consumes the pass earned at the previous arch. */
     static const int valid_masks[5][2]={{0,0},{1,5},{1,3},{7,7},{15,15}};
     if(a[PASSES]!=valid_masks[a[SITE]][0]&&a[PASSES]!=valid_masks[a[SITE]][1])return 0;
     for(int i=0;i<9;i++){
         if(a[MAG+i]>caps[i]||a[STOCK+i]>reserves[i]+15*caps[i])return 0;
+    }
+    for(int i=0;i<UNITS;i++){
         int *b=a+BOTS+i*STRIDE;
-        for(int j=0;j<STRIDE;j++)if(abs_i(b[j])>25000)return 0;
-        int max_hp=life[roles[a[SITE]][i]]+(a[SITE]==4&&i==8?9:0);
+        for(int j=0;j<STRIDE;j++)if(abs_i(b[j])>LIMIT)return 0;
+        int max_hp=life[role(a[SITE],i)]+(a[SITE]==4&&i==8?9:0);
         if(b[HEALTH]<0||b[HEALTH]>max_hp||b[WIND]<0||b[WIND]>76||b[CLOCK]<0||b[CLOCK]>160)return 0;
     }
     for(int i=0;i<WORDS;i++)s[i]=a[i];
     rn_land(seed,s[SITE]);
+    return 1;
+}
+int rn_legacy(void){
+    for(int i=LEGACY*4;i<WORDS*4;i++)state[i]=0;
+    if(!rn_load())return 0;
+    deploy();
     return 1;
 }
 static int blocked(int x,int y,int z,int margin){
@@ -147,6 +148,15 @@ static int blocked(int x,int y,int z,int margin){
         if(k==5&&dy<275&&u<275-margin&&v<225-margin)continue;
         if(dy<top[k])return 1;
     }
+    if(abs_i(z)<23500&&abs_i(x-rn_road(z))<1550)return 0;
+    int p[5];
+    for(int j=floor_div(z-150,800);j<=floor_div(z+150,800);j++)
+        for(int i=floor_div(x-150,800);i<=floor_div(x+150,800);i++){
+            if(!scatter(i,j,p))continue;
+            int k=p[0];
+            if(abs_i(x-p[1])<width[k]*p[4]/100+margin&&
+               abs_i(z-p[2])<depth[k]*p[4]/100+margin&&y-p[3]<top[k]*p[4]/100)return 1;
+        }
     return 0;
 }
 static int clear(int x,int y,int z,int dx,int dy,int dz){
@@ -182,9 +192,9 @@ static void shoot(int ax,int ay,int az,int pulse){
     if(!pulse)s[MAG+w]--;
     s[SHOTS]++;s[DELAY]=pulse?39:delay[w];s[EVENT]=1;
     int y=rn_height(s[X],s[Z])+162;
-    for(int i=0;i<9;i++){
-        int *b=s+BOTS+STRIDE*i,k=roles[s[SITE]][i];
-        if(!b[HEALTH])continue;
+    for(int i=0;i<UNITS;i++){
+        int *b=s+BOTS+STRIDE*i,k=role(s[SITE],i);
+        if(!b[HEALTH]||abs_i(b[BX]-s[X])>8800||abs_i(b[BZ]-s[Z])>8800)continue;
         int dx=b[BX]-s[X],dz=b[BZ]-s[Z],dy=rn_height(b[BX],b[BZ])+rise[k]-y;
         int along=(dx*ax+dy*ay+dz*az)/10000;
         if(along<0||along>=nearest)continue;
@@ -203,7 +213,7 @@ static void shoot(int ax,int ay,int az,int pulse){
     }
 }
 static void think(int i){
-    int *b=s+BOTS+i*STRIDE,k=roles[s[SITE]][i];
+    int *b=s+BOTS+i*STRIDE,k=role(s[SITE],i);
     if(!b[HEALTH])return;
     int dx=s[X]-b[BX],dz=s[Z]-b[BZ],d=dist(dx,dz);
     if(b[CLOCK])b[CLOCK]--;
@@ -244,7 +254,8 @@ void rn_step(int dx,int dz,int ax,int ay,int az,int flags,int slot,int link){
     if(slot>0&&slot<=9)s[SLOT]=slot-1;
     dx=clip(dx,-10000,10000);dz=clip(dz,-10000,10000);
     int speed=(flags&SPRINT)?21:12,n=clip(dist(dx,dz),10000,15000);
-    int x=clip(s[X]+dx*speed/n,-25000,25000),z=clip(s[Z]+dz*speed/n,-25000,25000);
+    if(rn_height(s[X],s[Z])< -600)speed=speed*2/3;
+    int x=clip(s[X]+dx*speed/n,-LIMIT,LIMIT),z=clip(s[Z]+dz*speed/n,-LIMIT,LIMIT);
     if(!blocked(x,rn_height(x,s[Z])+40,s[Z],30))s[X]=x;
     if(!blocked(s[X],rn_height(s[X],z)+40,z,30))s[Z]=z;
     int w=s[SLOT];
@@ -262,6 +273,6 @@ void rn_step(int dx,int dz,int ax,int ay,int az,int flags,int slot,int link){
         for(int i=0;i<9;i++)if(s[BOTS+i*STRIDE+HEALTH])ready=0;
         if(ready)use();
     }
-    if(s[STATUS]==PLAY)for(int i=0;i<9;i++)think(i);
+    if(s[STATUS]==PLAY)for(int i=0;i<UNITS;i++)think(i);
     if(!s[HP])s[STATUS]=DEAD;
 }

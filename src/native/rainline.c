@@ -4,8 +4,12 @@
 #include <stdlib.h>
 
 int main(int argc,char **argv){
-    if(argc<2||argc>3)return 2;
+    if(argc<2||argc>4)return 2;
     uint32_t seed=(uint32_t)strtoul(argv[1],NULL,10);
+    if(argc==4){
+        rn_init(seed);
+        return fwrite(rn_tile(atoi(argv[2]),atoi(argv[3])),4,TILE_WORDS,stdout)==TILE_WORDS?0:1;
+    }
     if(argc==3){
         int i=atoi(argv[2]);
         if(i<0||i>=5)return 2;

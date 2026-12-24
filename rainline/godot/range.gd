@@ -201,18 +201,11 @@ func load_site():
     var site := site_id()
     land_huts.clear()
     field.load_site(site)
-    for i in 68:
-        var angle=TAU*i/68
-        var hill=MeshInstance3D.new()
-        hill.mesh=art.basalt
-        hill.position=Vector3(sin(angle)*350,-23,cos(angle)*350)
-        hill.scale=Vector3(43,27+(17*i+int(campaign.seed)+site*7)%38,45)
-        land.add_child(hill)
     posts.clear()
     crates.clear()
     arch=field.points[3][1]
     eye.environment.fog_light_color=Color(["87a9bd","b3a18b","a2b8c9","799aab","c9ae96"][site])
-    wet_ground()
+    field.setup(site)
     for i in field.points.size():
         var row=field.points[i]
         var pt:Vector3=row[1]
@@ -232,8 +225,8 @@ func load_site():
             barrier.material_override=stripe
             barrier.position.y=1.3
             gate.add_child(barrier)
-    for i in 9:
-        var role := int(campaign.levels[site].roles[i])
+    for i in 27:
+        var role := int(campaign.levels[site].roles[i]) if i<9 else i%3
         var obj=Node3D.new()
         land.add_child(obj)
         var parts={}
@@ -257,47 +250,8 @@ func load_site():
     equip(state.weapon)
     tell("Return to the lime arch" if state.power[site]==7 else "E at the cyan relay  /  gold cache restores health and reserves")
 
-# Fine gravel gives the player a sense of speed. The low tracks lead north.
-func wet_ground():
-    var ground := MeshInstance3D.new()
-    ground.mesh=field.surface()
-    var shader := Shader.new()
-    shader.code="""
-shader_type spatial;
-varying vec2 pos;
-uniform float offset;
-void vertex() { pos = UV; }
-float hash2(vec2 p) {
-    vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
-    v+=dot(v,v.yzx+33.33);
-    return fract((v.x+v.y)*v.z);
-}
-float ground_noise(vec2 p){
-    vec2 i=floor(p), a=fract(p);
-    a=a*a*(3.0-2.0*a);
-    return mix(mix(hash2(i),hash2(i+vec2(1,0)),a.x),
-               mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),a.x),a.y);
-}
-void fragment(){
-    vec2 p=pos+offset;
-    float turf=ground_noise(p*.52)*.62+ground_noise(p*2.3)*.26+ground_noise(p*13.0)*.12;
-    float path=1.0-smoothstep(1.35,2.8,abs(pos.x)+turf*.6);
-    float track=1.0-smoothstep(.09,.29,abs(abs(pos.x)-.93));
-    float puddle=smoothstep(.61,.67,turf+track*.12);
-    vec3 peat=mix(vec3(.018,.038,.032),vec3(.102,.142,.086),turf);
-    vec3 gravel=mix(vec3(.08,.079,.067),vec3(.19,.174,.136),turf);
-    vec3 base=mix(peat,gravel,path)*(1.0-.29*track);
-    float speck=hash2(floor(p*41.0));
-    ALBEDO=mix(base*(.72+.45*speck),vec3(.045,.093,.113),puddle);
-    ROUGHNESS=mix(.89,.13,puddle);
-    SPECULAR=.48;
-}
-"""
-    var material := ShaderMaterial.new()
-    material.shader=shader
-    material.set_shader_parameter("offset",float(site_seed()%997))
-    ground.material_override=material
-    land.add_child(ground)
+func guards() -> int:
+    return bots.filter(func(b): return b.id<9).size()
 
 func atmosphere():
     var env := Environment.new()
@@ -314,7 +268,10 @@ func atmosphere():
     env.ambient_light_color = Color("d1e3f0")
     env.ambient_light_energy = .54
     env.fog_enabled = true
-    env.fog_density = .005
+    env.fog_mode = Environment.FOG_MODE_DEPTH
+    env.fog_depth_begin = 52.0
+    env.fog_depth_end = 380.0
+    env.fog_density = 1.0
     env.fog_light_color = Color("85a6bc")
     eye.environment = env
     var sun := DirectionalLight3D.new()
@@ -398,6 +355,7 @@ func sync(rebuild:=false):
     hit_mark=a[12]/60.0
     var x=a[1]*.01
     var z=a[2]*.01
+    field.stream(x,z,sim,land,art)
     player.position=Vector3(x,field.alt(x,z),z)
     for i in 3:
         posts[i].scale.y=.55 if a[8]&(1<<i) else 1.0
@@ -411,6 +369,7 @@ func sync(rebuild:=false):
             continue
         x=a[p]*.01
         z=a[p+1]*.01
+        b.node.visible=Vector2(x-player.position.x,z-player.position.z).length()<190
         b.node.position=Vector3(x,field.alt(x,z),z)
         b.node.rotation.y=atan2(player.position.x-x,player.position.z-z)
         b.wind=a[p+4]
@@ -424,7 +383,7 @@ func sync(rebuild:=false):
             if b.i==0: b.parts["arm"+side].rotation.x=-.97 if b.wind else -.4*swing
             if b.i==2 or b.i==1 and side=="R":
                 b.parts["hand"+side].rotation.x=0 if b.wind else .39
-    barrier.visible=a[8]!=7 or not bots.is_empty()
+    barrier.visible=a[8]!=7 or guards()>0
     gate.mesh=art.locked if barrier.visible else art.exit
     update_goal()
     if state.won or state.hp<=0: capture(false)
@@ -443,7 +402,7 @@ func sync(rebuild:=false):
         1,2,7: flash=.12
         3: tell("Relay online")
         4: tell("Cache recovered")
-        5: tell("Power all three relays and clear all drones first")
+        5: tell("Power all three relays and clear the nine station guards first")
         6: tell("R reload   /   X pulse")
         8: tell("Reloading")
 
@@ -490,7 +449,7 @@ func restore_run():
     if absf(d.pitch)>1.421 or absf(d.yaw)>1e8: return false
     if d.selected<0 or d.selected>=9 or d.selected!=int(d.selected): return false
     var bytes=Marshalls.base64_to_raw(d.snapshot)
-    if bytes.size()!=384 or not sim.exchange("L",bytes): return false
+    if bytes.size() not in [384,888] or not sim.exchange("V" if bytes.size()==384 else "L",bytes): return false
     state.loadout=d.loadout
     state.route=[]
     var order=[0,2,1,3,4] if d.get("ridge_first")==true else [0,1,2,3,4]
@@ -561,7 +520,7 @@ func _process(dt):
     briefing.visible=not active and not arsenal.open and not choosing
     if briefing.visible:
         var title="RAINLINE    /    "+campaign.levels[site_id()].name.to_upper()
-        var line="Follow the road north. Power three transmitters.\nClear the drones, then use the lime arch."
+        var line="Follow the road north. Power three transmitters.\nClear the nine guards, then use the lime arch."
         if state.won:
             title="ON THE AIR    /    15 TRANSMITTERS ONLINE"
             line="The coastal sirens answer. The last convoy is clear."
@@ -596,11 +555,14 @@ func _process(dt):
     var warn := ""
     for b in bots:
         if b.wind>0: warn+="   ! "+KINDS[b.i].to_upper()
-    hud.text=lead+"\n%d HP    /    %s   %d + %d    /    %d DRONES    /    RELAY %s"%[state.hp,arsenal.title(k).to_upper()+"   ·   "+arsenal.build.swatches.to_upper(),state.mag[k],state.stock[k],bots.size(),str([1,2,4].filter(func(bit):return int(state.power[site_id()])&bit).size())+"/3"]
+    hud.text=lead+"\n%d HP    /    %s   %d + %d    /    %d DRONES    /    RELAY %s"%[state.hp,arsenal.title(k).to_upper()+"   ·   "+arsenal.build.swatches.to_upper(),state.mag[k],state.stock[k],guards(),str([1,2,4].filter(func(bit):return int(state.power[site_id()])&bit).size())+"/3"]
+    var nearby=bots.filter(func(b): return b.id>=9 and player.position.distance_to(b.node.position)<70).size()
+    if nearby: hud.text+="\nWilderness patrol    /    %d nearby    /    optional"%nearby
+    if player.position.y< -6: hud.text+="\nFording    /    Slower movement"
     if warn: hud.text+="\n"+warn
     var target := relay if state.power[site_id()]!=7 else arch
     var label := "RELAY" if state.power[site_id()]!=7 else "ARCH"
-    if state.power[site_id()]==7 and not bots.is_empty():
+    if state.power[site_id()]==7 and guards()>0:
         target=bots[0].node.position
         label=KINDS[bots[0].i].to_upper()
     var local := player.to_local(target)
@@ -610,14 +572,14 @@ func _process(dt):
     if notice<=0:
         if player.position.distance_to(relay)<2.6 and state.power[site_id()]!=7: status="E   activate relay"
         elif player.position.distance_to(cache)<2.6 : status="E   recover supplies"
-        elif player.position.distance_to(arch)<2.8 and bots.is_empty() and state.power[site_id()]==7: status="E   use arch"
+        elif player.position.distance_to(arch)<2.8 and guards()==0 and state.power[site_id()]==7: status="E   use arch"
     if player.position.distance_to(arch)<13:
         if barrier.visible:
             var count=[1,2,4].filter(func(bit):return not (int(state.power[site_id()])&bit)).size()
-            status="GATE LOCKED    /    %d relays and %d hostiles left    /    %s   %d m   %s   %d°"%[count,bots.size(),label,local.length(),direction,absf(turn)]
+            status="GATE LOCKED    /    %d relays and %d hostiles left    /    %s   %d m   %s   %d°"%[count,guards(),label,local.length(),direction,absf(turn)]
         else:
             status="Walk through to broadcast or press E" if site_id()==4 else "Walk through to travel or press E"
-    if maxf(absf(player.position.x),absf(player.position.z))>245: status="Storm edge    /    turn back"
+    if maxf(absf(player.position.x),absf(player.position.z))>2035: status="Storm edge    /    turn back"
     if not active: status="CLICK TO ENTER    /    TAB   armoury    /    N   restart    /    P   rain    /    L   load"
     if state.hp<=0: status="SIGNAL LOST    /    N   restart    /    L   load"
     if state.won: status="CAMPAIGN COMPLETE    /    N   restart"

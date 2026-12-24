@@ -35,7 +35,7 @@ python3 scripts/rainline.py --header
 "$CC" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -Ibuild src/core/rainline.c src/native/rainline.c -o build/rainline
 "$WASM_CC" --target=wasm32 -fuse-ld="$WASM_LD_PATH" -std=c99 -O2 -Wall -Wextra -Werror -pedantic -ffreestanding -fno-builtin -nostdlib \
   -Wl,--no-entry,--export-memory,--initial-memory=262144,--max-memory=262144,-z,stack-size=16384 \
-  -Wl,--export=rn_init,--export=rn_step,--export=rn_road,--export=rn_height,--export=rn_map,--export=rn_state,--export=rn_load \
+  -Wl,--export=rn_init,--export=rn_step,--export=rn_road,--export=rn_height,--export=rn_map,--export=rn_state,--export=rn_load,--export=rn_tile,--export=rn_legacy \
   -Ibuild -o dist/rainline.wasm src/core/rainline.c
 python3 scripts/rainline.py
 cp -R src/web/. dist/

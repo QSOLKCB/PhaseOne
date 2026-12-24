@@ -28,8 +28,8 @@ func stop():
 
 func exchange(op:String, payload:=PackedByteArray()) -> bool:
     stream.store_buffer(op.to_ascii_buffer()+payload)
-    var data=stream.get_buffer(385)
-    if data.size()!=385:
+    var data=stream.get_buffer(889)
+    if data.size()!=889:
         push_error("Lost the Rainline simulation process")
         Engine.get_main_loop().quit(1)
         return false
@@ -47,3 +47,15 @@ func step(move:Vector3,aim:Vector3,flags:int,slot:int,link:int):
     packet.encode_s16(12,slot)
     packet.encode_s16(14,link)
     return exchange("T",packet)
+
+func tile(key:Vector2i) -> PackedInt32Array:
+    stream.store_buffer(PackedByteArray([77,key.x+32,key.y+32]))
+    var packet=PackedByteArray()
+    while packet.size()<10288:
+        var chunk=stream.get_buffer(mini(4096,10288-packet.size()))
+        if chunk.is_empty():
+            push_error("Lost terrain packet")
+            Engine.get_main_loop().quit(1)
+            return PackedInt32Array()
+        packet.append_array(chunk)
+    return packet.to_int32_array()

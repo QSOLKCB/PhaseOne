@@ -8,6 +8,7 @@ import subprocess
 import zipfile
 import zlib
 from rainline_units import populate
+from rainline_forest import spruce
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT/'rainline'
@@ -49,6 +50,7 @@ def package(seed):
         if key=='landscape':
             field=json.loads(zlib.decompress(raw))
             populate(field)
+            field["meshes"]["spruce"]=spruce()
             field.update(shots=shots,bank=bank)
             raw=zlib.compress(json.dumps(field,separators=(',',':')).encode(),9)
         data[key]=encode(raw)
@@ -66,7 +68,7 @@ unpacked = {data['landscapeSize']}
 '''
     files={p.name:p.read_bytes() for p in (ART/'godot').iterdir() if p.suffix in {'.gd','.godot'} and p.is_file()}
     files['host.c']=(ART/'godot/host.c').read_bytes()
-    for name in ['rainline.c','rainline.h']:
+    for name in ['rainline.c','rainline.h','high-country.h']:
         files[name]=(ROOT/'src/core'/name).read_bytes()
     files['rainline-world.h']=(BUILD/'rainline-world.h').read_bytes()
     files['main.tscn']=scene.encode()
