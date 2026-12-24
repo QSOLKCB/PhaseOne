@@ -10,9 +10,15 @@ int main(int argc,char **argv){
         int op=getchar(),ok=1;
         if(op==EOF)return ferror(stdin)?1:0;
         if(op=='R')rn_init(seed);
-        else if(op=='L'){
-            if(fread(rn_state(),4,WORDS,stdin)!=WORDS)return 1;
-            ok=rn_load();
+        else if(op=='M'){
+            int x=getchar(),z=getchar();
+            if(x==EOF||z==EOF)return 1;
+            if(fwrite(rn_tile(x-32,z-32),4,TILE_WORDS,stdout)!=TILE_WORDS||fflush(stdout))return 1;
+            continue;
+        }else if(op=='L'||op=='V'){
+            size_t length=op=='V'?LEGACY:WORDS;
+            if(fread(rn_state(),4,length,stdin)!=length)return 1;
+            ok=op=='V'?rn_legacy():rn_load();
         }else if(op=='T'){
             unsigned char b[16];
             int a[8];

@@ -62,7 +62,7 @@ async function boot(){
   renderer.autoClear=false;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   const assets=JSON.parse(new TextDecoder().decode(await unpack(data.landscape)));
-  const land=scenery(renderer,assets);
+  const land=scenery(renderer,assets,w);
   const audio=soundscape(assets),world=data.world,keys=new Set(),radar=$('map').getContext('2d');
   const view={yaw:0,pitch:0,bob:0,fov:74};
   const input={forward:0,side:0,fire:false,aim:false,flags:0,slot:0};
@@ -70,7 +70,7 @@ async function boot(){
   const numeric=n=>Number.isInteger(n)&&n>=0&&n<=4294967295;
   let seed=world.seed,mode='title',state,ptr,checkpoint,angle=-.32,drag=null,mouse=null;
   let backlog=0,previous=0,elapsed=0,kick=0,toast='',until=0,bob=0,gamepadButtons=[];
-  const stateView=()=>new Int32Array(w.memory.buffer,w.rn_state(),96);
+  const stateView=()=>new Int32Array(w.memory.buffer,w.rn_state(),222);
   function size(){
     renderer.setPixelRatio($('eco').checked?.66:Math.min(devicePixelRatio,1.5));
     renderer.setSize(innerWidth,innerHeight,false);land.camera.aspect=innerWidth/innerHeight;
@@ -124,13 +124,14 @@ async function boot(){
   }
   function restore(){
     const c=checkpoint;
-    if(!c||c.base!==world.base||!numeric(c.seed)||!Array.isArray(c.values)||c.values.length!==96||
+    if(!c||c.base!==world.base||!numeric(c.seed)||!Array.isArray(c.values)||![96,222].includes(c.values.length)||
        c.values.some(v=>!Number.isInteger(v)||Math.abs(v)>16777215)||!weapons.valid(c.loadout)||
        !Number.isFinite(c.pitch)||!Number.isFinite(c.yaw))return false;
-    new Int32Array(w.memory.buffer,ptr,96).set(c.values);
-    if(!w.rn_load()){state=stateView();return false;}
+    new Int32Array(w.memory.buffer,ptr,222).set(c.values);
+    const install=c.values.length===96?w.rn_legacy:w.rn_load;
+    if(!install()){state=stateView();return false;}
     if(c.seed!==seed){
-      w.rn_init(c.seed);new Int32Array(w.memory.buffer,ptr,96).set(c.values);w.rn_load();
+      w.rn_init(c.seed);new Int32Array(w.memory.buffer,ptr,222).set(c.values);install();
     }
     seed=c.seed;
     weapons.loadout.splice(0,9,...structuredClone(c.loadout));
@@ -311,7 +312,7 @@ async function boot(){
     const event=state[14];
     if(event===7)audio.tone(780,160,.3);
     if(event===3||event===4){audio.tone(410,920,.38);save();tell(event===3?'Transmitter online':'Supplies recovered');}
-    if(event===5)tell('Restore all transmitters and clear the drones');
+    if(event===5)tell('Restore all transmitters and clear the nine station guards');
     if(event===6&&pull)tell('R   Reload   /   X   Pulse');
     if(event===8){audio.tone(185,360,.14);tell('Reloading');until=elapsed+.87;}
     if(state[13]===20)audio.tone(97,34,.4,.3);
@@ -322,12 +323,12 @@ async function boot(){
     const distance=p=>Math.hypot(p.x-x,p.z-z);
     const nearest=list=>list.sort((a,b)=>distance(a)-distance(b))[0];
     const inactive=points.slice(0,3).filter((_,i)=>!(relay&(1<<i)));
-    const drones=[];
-    for(let i=0;i<9;i++){
+    const drones=[],outliers=[];
+    for(let i=0;i<27;i++){
       const j=33+7*i;
       if(state[j+2]){
-        drones.push({x:state[j]/100,z:state[j+1]/100});
-        if(state[j+4])danger.push(['BREAK CONTACT','TAKE COVER','MOVE OUT OF LOCK'][world.levels[state[6]].roles[i]]);
+        (i<9?drones:outliers).push({x:state[j]/100,z:state[j+1]/100});
+        if(state[j+4])danger.push(['BREAK CONTACT','TAKE COVER','MOVE OUT OF LOCK'][i<9?world.levels[state[6]].roles[i]:i%3]);
       }
     }
     const open=!inactive.length&&!drones.length;
@@ -335,14 +336,21 @@ async function boot(){
     const angle=Math.atan2(goal.x-x,z-goal.z)+view.yaw;
     const turn=Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*180/Math.PI);
     $('sector').textContent=world.levels[state[6]].name.toUpperCase()+'   /   '+(3-inactive.length)+' OF 3';
-    $('goal').textContent=inactive.length?'Power the relays':drones.length?'Clear the range':state[6]===4?'Broadcast the warning':'Reach the arch';
-    $('target').textContent=Math.round(distance(goal))+' m   '+(Math.abs(turn)<8?'↑ Ahead':(turn<0?'← ':'→ ')+Math.abs(turn)+'°')+'   ·   '+drones.length+' drones';
+    $('goal').textContent=inactive.length?'Power the relays':drones.length?'Clear the station guards':state[6]===4?'Broadcast the warning':'Reach the arch';
+    $('target').textContent=Math.round(distance(goal))+' m   '+(Math.abs(turn)<8?'↑ Ahead':(turn<0?'← ':'→ ')+Math.abs(turn)+'°')+'   ·   '+drones.length+' station drones';
     $('hp').textContent=state[3]+' HP';
     $('ammo').innerHTML=weapons.title(k).toUpperCase()+' · '+weapons.item.swatches.toUpperCase()+'<br><b>'+state[15+k]+' / '+state[24+k]+'</b>';
     $('ret').classList.toggle('hit',!!state[12]);$('hud').classList.toggle('hurt',!!state[13]);
     $('warn').textContent=danger[0]||'';
     let prompt=elapsed<until?toast:'';
-    if(Math.max(Math.abs(x),Math.abs(z))>243)prompt='Storm boundary · Return to the valley';
+    const patrol=outliers.filter(p=>distance(p)<70).length;
+    if(patrol&&!prompt)prompt='Wilderness patrol  ·  '+patrol+' nearby  ·  Optional';
+    const altitude=w.rn_height(state[1],state[2])*.01;
+    if(!prompt&&(Math.abs(x)>70||Math.abs(z)>235)){
+      prompt=(altitude< -6?'Fording  ·  Slower movement':altitude>70?'High country':'Foothills')+
+        '   /   '+Math.max(0,Math.round(altitude+6))+' m above river   /   '+Math.round(x)+' E   '+Math.round(-z)+' N';
+    }
+    if(Math.max(Math.abs(x),Math.abs(z))>2035)prompt='Storm boundary · Return to the valley';
     if(distance(goal)<3.3&&goal.id)prompt=goal.id==='relay'?'E   Power transmitter':'E   Use arch';
     if(points.slice(4).some((p,i)=>!(state[9]&(1<<i))&&distance(p)<3.3))prompt='E   Recover supplies';
     if(distance(points[3])<13){
@@ -354,9 +362,11 @@ async function boot(){
     $('note').textContent=prompt;
     const c=radar;c.fillStyle='#051821ed';c.fillRect(0,0,360,360);
     c.save();c.translate(180,180);c.scale(1.56,1.56);c.translate(-x,-z);
+    land.chart(c);
     c.beginPath();land.road.forEach((u,i)=>c.lineTo(u,i*4-256));c.lineWidth=4;c.strokeStyle='#516f73';c.stroke();
     function mark(p,fill,r){c.fillStyle=fill;c.beginPath();c.arc(p.x,p.z,r,0,2*Math.PI);c.fill();}
     points.forEach((p,i)=>{if(i<4||!(state[9]&(1<<(i-4))))mark(p,i>3?'#ffbb4e':i===3?(open?'#c5f875':'#ff762f'):relay&(1<<i)?'#407575':'#5ffffa',i>3?3:5);});
+    outliers.forEach(p=>mark(p,'#ff995a',4));
     drones.forEach(p=>mark(p,'#ff5662',4));c.restore();
     const dx=goal.x-x,dz=goal.z-z,span=Math.max(Math.abs(dx),Math.abs(dz));
     if(span>104){

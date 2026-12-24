@@ -19,6 +19,14 @@ func _draw():
     if not game or not game.gate: return
     draw_rect(Rect2(0,0,206,206),PLATE)
     draw_rect(Rect2(0,0,206,206),Color("567484"),false,2)
+    for key in game.field.tiles:
+        if key.x!=game.field.centre.x: continue
+        var packet=game.field.tiles[key].data
+        for side in 2:
+            var line=PackedVector2Array()
+            for i in 33:
+                line.append(plot(Vector3(packet[1225+i*2+side]*.01,0,key.y*128+i*4)))
+            draw_polyline(line,Color("155069"),15)
     for j in 128:
         var z=j*4-256
         var a=plot(Vector3(game.field.road(z),0,z))
@@ -29,12 +37,12 @@ func _draw():
         if game.crates[i].visible: draw_circle(plot(game.crates[i].position),3,AMBER)
     draw_circle(plot(game.arch),5,AMBER if game.barrier.visible else Color("b9f266"))
     for bot in game.bots:
-        draw_circle(plot(bot.node.position),3,Color("ff5e4a"))
+        draw_circle(plot(bot.node.position),3,Color("ff5e4a") if bot.id<9 else Color("ff995a"))
     var goal=game.relay
     var colour=SKY
     if game.state.power[game.site_id()]==7:
-        goal=game.arch if game.bots.is_empty() else game.bots[0].node.position
-        colour=Color("b9f266") if game.bots.is_empty() else Color("ff5e4a")
+        goal=game.arch if game.guards()==0 else game.bots[0].node.position
+        colour=Color("b9f266") if game.guards()==0 else Color("ff5e4a")
     var delta=plot(goal)-Vector2(103,103)
     var span=maxf(absf(delta.x),absf(delta.y))
     if span>94:

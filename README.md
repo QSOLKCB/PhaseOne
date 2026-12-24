@@ -8,7 +8,7 @@
 
 ### Play in your browser
 
-[**Rainline · PHASEONE-004**](https://qsolkcb.github.io/PhaseOne/rainline.html) · Restore fifteen transmitters across five seeded outdoor sectors. Choose your route through Copper Fen and White Ridge, then take the warning to Storm Crown. Press **Tab** for the nine-weapon Field Armoury. [Godot 4 project (Linux with cc)](https://qsolkcb.github.io/PhaseOne/Rainline-Godot.zip) · [Controls, procedural terrain and offline build](docs/RAINLINE.md)
+[**Rainline · PHASEONE-004**](https://qsolkcb.github.io/PhaseOne/rainline.html) · Restore fifteen transmitters across five seeded outdoor sectors. Explore streamed mountain passes, ford rivers and fight optional squads beyond the road. Choose your route through Copper Fen and White Ridge, then take the warning to Storm Crown. Press **Tab** for the nine-weapon Field Armoury. [Godot 4 project (Linux with cc)](https://qsolkcb.github.io/PhaseOne/Rainline-Godot.zip) · [Controls, procedural terrain and offline build](docs/RAINLINE.md)
 
 [**The Breakwater**](https://qsolkcb.github.io/PhaseOne/) · [**The Foundry**](https://qsolkcb.github.io/PhaseOne/foundry.html) · [**Training Chamber**](https://qsolkcb.github.io/PhaseOne/chamber.html)
 
